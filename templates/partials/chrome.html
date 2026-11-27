@@ -1,0 +1,17 @@
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard') }}">PRAMAN</a>
+  <div class="department">{{ institution['department'] if institution else '' }}</div>
+  <div class="topbar-actions">
+    <a href="{{ url_for('institution_profile') }}">Institution</a>
+    <form action="{{ url_for('logout') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="link-button" type="submit">Logout</button>
+    </form>
+  </div>
+</header>
+<nav class="tabs" aria-label="Main navigation">
+  <a class="{% if active_tab == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+  <a class="{% if active_tab == 'brochure' %}active{% endif %}" href="{{ url_for('brochure') }}">Brochure</a>
+  <a class="{% if active_tab == 'certificates' %}active{% endif %}" href="{{ url_for('certificates') }}">Certificates</a>
+  <a class="{% if active_tab == 'history' %}active{% endif %}" href="{{ url_for('history') }}">History</a>
+</nav>

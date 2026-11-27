@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Institution · PRAMAN{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Institution profile</h1>
+  <p class="muted">These details form the locked institution layer on generated documents.</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="institution-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <label>College name <input name="college_name" value="{{ current['college_name'] }}" required></label>
+      <label>Affiliation <input name="affiliation" value="{{ current['affiliation'] or '' }}"></label>
+      <label class="full-width">Address <textarea name="address" rows="3">{{ current['address'] or '' }}</textarea></label>
+      <label class="full-width">Department <input name="department" value="{{ current['department'] }}" required></label>
+      <label>Principal name <input name="principal_name" value="{{ current['principal_name'] or '' }}"></label>
+      <label>Head of department name <input name="hod_name" value="{{ current['hod_name'] or '' }}"></label>
+    </div>
+    <div class="upload-grid">
+      {% for field, label, column in [
+        ('logo_dark', 'Dark logo', 'logo_dark_path'),
+        ('logo_light', 'Light logo', 'logo_light_path'),
+        ('principal_sign', 'Principal signature', 'principal_sign_path'),
+        ('hod_sign', 'HOD signature', 'hod_sign_path')
+      ] %}
+      <label class="upload-card">
+        <span>{{ label }}</span>
+        {% if current[column] %}
+          <img src="{{ url_for('uploaded_file', filename=current[column].removeprefix('data/uploads/')) }}" alt="Current {{ label|lower }}">
+        {% endif %}
+        <input type="file" name="{{ field }}" accept=".png,.jpg,image/png,image/jpeg">
+        <small>PNG or JPG, up to 2 MB</small>
+      </label>
+      {% endfor %}
+    </div>
+    <button type="submit">Save profile</button>
+  </form>
+</section>
+{% endblock %}

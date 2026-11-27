@@ -1,0 +1,33 @@
+{
+  "id": "general",
+  "name": "General",
+  "priority": -1,
+  "motif": "none",
+  "keywords": [],
+  "templates": {
+    "brochure": [
+      "01",
+      "02"
+    ],
+    "certificate": [
+      "01",
+      "02"
+    ]
+  },
+  "brochure_tokens": {
+    "ink": "#1D1F20",
+    "muted": "#5D5D60",
+    "accent": "#5980A6",
+    "paper": "#FFFFFF",
+    "band": "#F2F2F3",
+    "logo": "dark"
+  },
+  "certificate_tokens": {
+    "ink": "#1D1F20",
+    "muted": "#5D5D60",
+    "accent": "#5980A6",
+    "paper": "#FFFFFF",
+    "band": "#F2F2F3",
+    "logo": "dark"
+  }
+}

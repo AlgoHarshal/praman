@@ -1,0 +1,48 @@
+{
+  "id": "cloud",
+  "name": "Cloud Computing",
+  "priority": 8,
+  "motif": "nodes",
+  "keywords": [
+    "cloud",
+    "cloud computing",
+    "aws",
+    "azure",
+    "gcp",
+    "devops",
+    "kubernetes",
+    "docker",
+    "serverless",
+    "virtualization",
+    "distributed",
+    "container",
+    "microservices",
+    "saas"
+  ],
+  "templates": {
+    "brochure": [
+      "01",
+      "02"
+    ],
+    "certificate": [
+      "01",
+      "02"
+    ]
+  },
+  "brochure_tokens": {
+    "ink": "#0E2038",
+    "muted": "#54687D",
+    "accent": "#2D7FF9",
+    "paper": "#FFFFFF",
+    "band": "#EAF2FE",
+    "logo": "dark"
+  },
+  "certificate_tokens": {
+    "ink": "#0E2038",
+    "muted": "#54687D",
+    "accent": "#2D7FF9",
+    "paper": "#FFFFFF",
+    "band": "#EAF2FE",
+    "logo": "dark"
+  }
+}

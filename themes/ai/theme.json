@@ -1,0 +1,50 @@
+{
+  "id": "ai",
+  "name": "AI and Machine Learning",
+  "priority": 8,
+  "motif": "nodes",
+  "keywords": [
+    "ai",
+    "artificial intelligence",
+    "machine learning",
+    "deep learning",
+    "neural",
+    "neural network",
+    "nlp",
+    "natural language",
+    "computer vision",
+    "llm",
+    "generative",
+    "data science",
+    "model training",
+    "transformer",
+    "chatbot",
+    "reinforcement"
+  ],
+  "templates": {
+    "brochure": [
+      "01",
+      "02"
+    ],
+    "certificate": [
+      "01",
+      "02"
+    ]
+  },
+  "brochure_tokens": {
+    "ink": "#EDE9FE",
+    "muted": "#B4A8D9",
+    "accent": "#8B5CF6",
+    "paper": "#120E22",
+    "band": "#1B1533",
+    "logo": "light"
+  },
+  "certificate_tokens": {
+    "ink": "#1A1333",
+    "muted": "#5C527A",
+    "accent": "#6C4CF1",
+    "paper": "#FFFFFF",
+    "band": "#F3F0FE",
+    "logo": "dark"
+  }
+}

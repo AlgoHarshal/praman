@@ -1,0 +1,46 @@
+{
+  "id": "academic",
+  "name": "Academic and General Seminar",
+  "priority": 0,
+  "motif": "grid",
+  "keywords": [
+    "seminar",
+    "guest lecture",
+    "orientation",
+    "faculty development",
+    "fdp",
+    "conference",
+    "symposium",
+    "workshop",
+    "lecture",
+    "webinar",
+    "induction",
+    "training"
+  ],
+  "templates": {
+    "brochure": [
+      "01",
+      "02"
+    ],
+    "certificate": [
+      "01",
+      "02"
+    ]
+  },
+  "brochure_tokens": {
+    "ink": "#12161B",
+    "muted": "#5D5D60",
+    "accent": "#1F3864",
+    "paper": "#FFFFFF",
+    "band": "#EDF0F5",
+    "logo": "dark"
+  },
+  "certificate_tokens": {
+    "ink": "#12161B",
+    "muted": "#5D5D60",
+    "accent": "#1F3864",
+    "paper": "#FFFFFF",
+    "band": "#EDF0F5",
+    "logo": "dark"
+  }
+}

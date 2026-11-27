@@ -1,0 +1,52 @@
+{
+  "id": "cyber",
+  "name": "Cybersecurity",
+  "priority": 10,
+  "motif": "binary",
+  "keywords": [
+    "cyber",
+    "cybersecurity",
+    "cyber security",
+    "security",
+    "ethical hacking",
+    "hacking",
+    "malware",
+    "cryptography",
+    "encryption",
+    "pentest",
+    "penetration testing",
+    "forensics",
+    "network security",
+    "ctf",
+    "capture the flag",
+    "steganography",
+    "vulnerability",
+    "owasp"
+  ],
+  "templates": {
+    "brochure": [
+      "01",
+      "02"
+    ],
+    "certificate": [
+      "01",
+      "02"
+    ]
+  },
+  "brochure_tokens": {
+    "ink": "#E8ECEF",
+    "muted": "#9AA6B2",
+    "accent": "#2FBF71",
+    "paper": "#0E1116",
+    "band": "#141A21",
+    "logo": "light"
+  },
+  "certificate_tokens": {
+    "ink": "#12161B",
+    "muted": "#5B6672",
+    "accent": "#1F8A5B",
+    "paper": "#FFFFFF",
+    "band": "#F4F5F7",
+    "logo": "dark"
+  }
+}

@@ -1,0 +1,340 @@
+import hmac
+import json
+import logging
+import os
+import secrets
+import uuid
+from functools import wraps
+from pathlib import Path
+
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    Response,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
+from PIL import Image, UnidentifiedImageError
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from config import Config
+from services.db import close_db, get_db, init_db
+from services.render import build_certificate_context, render_document
+from services.themes import load_registry
+
+
+IMAGE_FIELDS = {
+    "logo_dark": ("logo_dark_path", "logos"),
+    "logo_light": ("logo_light_path", "logos"),
+    "principal_sign": ("principal_sign_path", "signatures"),
+    "hod_sign": ("hod_sign_path", "signatures"),
+}
+ALLOWED_IMAGE_TYPES = {".png": "PNG", ".jpg": "JPEG"}
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(**kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("login"))
+        return view(**kwargs)
+
+    return wrapped_view
+
+
+def create_app(test_config=None):
+    app = Flask(__name__)
+    app.config.from_object(Config)
+    if test_config:
+        app.config.update(test_config)
+
+    database_path = Path(app.config["DATABASE"])
+    if not database_path.is_absolute():
+        app.config["DATABASE"] = str(Path(app.root_path) / database_path)
+
+    if (
+        os.getenv("FLASK_ENV") == "production"
+        and app.config["ADMIN_PASS"] == "change-me"
+    ):
+        raise RuntimeError("Refusing to start in production with the default admin password.")
+
+    if "localhost" in app.config["BASE_URL"] or "127.0.0.1" in app.config["BASE_URL"]:
+        app.logger.warning(
+            "BASE_URL points to localhost; certificate QR codes will not be reachable "
+            "from other devices."
+        )
+
+    app.teardown_appcontext(close_db)
+
+    with app.app_context():
+        init_db()
+        _seed_database(app)
+
+    @app.context_processor
+    def shared_template_context():
+        institution = get_db().execute(
+            "SELECT * FROM institution WHERE id = 1"
+        ).fetchone()
+        return {
+            "csrf_token": _csrf_token,
+            "institution": institution,
+            "allow_signup": app.config["ALLOW_SIGNUP"],
+        }
+
+    @app.before_request
+    def check_csrf():
+        if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+            return None
+        expected = session.get("csrf_token", "")
+        supplied = request.form.get("csrf_token") or request.headers.get(
+            "X-CSRF-Token", ""
+        )
+        if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+            abort(400, description="Invalid or missing CSRF token.")
+        return None
+
+    @app.route("/")
+    def index():
+        if "user_id" in session:
+            return redirect(url_for("dashboard"))
+        return redirect(url_for("login"))
+
+    @app.route("/login", methods=("GET", "POST"))
+    def login():
+        if "user_id" in session:
+            return redirect(url_for("dashboard"))
+        error = None
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            user = get_db().execute(
+                "SELECT * FROM users WHERE username = ?", (username,)
+            ).fetchone()
+            if user is None or not check_password_hash(user["password_hash"], password):
+                error = "Incorrect username or password."
+            else:
+                session.clear()
+                session["user_id"] = user["id"]
+                session["username"] = user["username"]
+                session["csrf_token"] = secrets.token_urlsafe(32)
+                return redirect(url_for("dashboard"))
+        return render_template("login.html", error=error)
+
+    @app.post("/logout")
+    @login_required
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
+
+    @app.route("/signup", methods=("GET", "POST"))
+    def signup():
+        if not app.config["ALLOW_SIGNUP"]:
+            abort(404)
+        error = None
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            if len(username) < 3:
+                error = "Username must be at least 3 characters."
+            elif len(password) < 8:
+                error = "Password must be at least 8 characters."
+            else:
+                try:
+                    connection = get_db()
+                    connection.execute(
+                        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'staff')",
+                        (username, generate_password_hash(password)),
+                    )
+                    connection.commit()
+                except Exception as exc:
+                    if "UNIQUE constraint failed: users.username" not in str(exc):
+                        raise
+                    error = "That username is already in use."
+                else:
+                    flash("Account created. You can now log in.")
+                    return redirect(url_for("login"))
+        return render_template("signup.html", error=error)
+
+    @app.route("/institution", methods=("GET", "POST"))
+    @login_required
+    def institution_profile():
+        connection = get_db()
+        current = connection.execute(
+            "SELECT * FROM institution WHERE id = 1"
+        ).fetchone()
+        error = None
+        if request.method == "POST":
+            pending_uploads = []
+            try:
+                for field, (column, folder) in IMAGE_FIELDS.items():
+                    upload = request.files.get(field)
+                    if upload and upload.filename:
+                        extension = Path(upload.filename).suffix.lower()
+                        expected_format = ALLOWED_IMAGE_TYPES.get(extension)
+                        if expected_format is None:
+                            raise ValueError(
+                                f"{field.replace('_', ' ').title()} must be a PNG or JPG image."
+                            )
+                        upload.stream.seek(0, os.SEEK_END)
+                        size = upload.stream.tell()
+                        upload.stream.seek(0)
+                        if size > 2 * 1024 * 1024:
+                            raise ValueError(
+                                f"{field.replace('_', ' ').title()} must be 2 MB or smaller."
+                            )
+                        try:
+                            with Image.open(upload.stream) as image:
+                                actual_format = image.format
+                                image.verify()
+                        except (UnidentifiedImageError, OSError, SyntaxError):
+                            raise ValueError(
+                                f"{field.replace('_', ' ').title()} is not a valid image."
+                            ) from None
+                        finally:
+                            upload.stream.seek(0)
+                        if actual_format != expected_format:
+                            raise ValueError(
+                                f"{field.replace('_', ' ').title()} contents do not match its extension."
+                            )
+                        pending_uploads.append((upload, column, folder, extension))
+
+                values = {
+                    field: request.form.get(field, "").strip()
+                    for field in (
+                        "college_name",
+                        "affiliation",
+                        "address",
+                        "department",
+                        "principal_name",
+                        "hod_name",
+                    )
+                }
+                if not values["college_name"] or not values["department"]:
+                    raise ValueError("College name and department are required.")
+
+                image_paths = {}
+                for upload, column, folder, extension in pending_uploads:
+                    relative_path = Path("data") / "uploads" / folder / f"{uuid.uuid4()}{extension}"
+                    destination = Path(app.root_path) / relative_path
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    upload.save(destination)
+                    image_paths[column] = relative_path.as_posix()
+
+                assignments = [f"{column} = ?" for column in values]
+                parameters = list(values.values())
+                assignments.extend(f"{column} = ?" for column in image_paths)
+                parameters.extend(image_paths.values())
+                assignments.append("updated_at = datetime('now')")
+                parameters.append(1)
+                connection.execute(
+                    f"UPDATE institution SET {', '.join(assignments)} WHERE id = ?",
+                    parameters,
+                )
+                connection.commit()
+                flash("Institution profile updated.")
+                return redirect(url_for("institution_profile"))
+            except ValueError as exc:
+                error = str(exc)
+        return render_template("institution.html", current=current, error=error)
+
+    @app.get("/uploads/<path:filename>")
+    @login_required
+    def uploaded_file(filename):
+        return send_from_directory(Path(app.root_path) / "data" / "uploads", filename)
+
+    @app.get("/dashboard")
+    @login_required
+    def dashboard():
+        return render_template("dashboard.html", active_tab="dashboard")
+
+    @app.get("/brochure")
+    @login_required
+    def brochure():
+        return render_template("brochure.html", active_tab="brochure")
+
+    @app.get("/certificates")
+    @login_required
+    def certificates():
+        return render_template("certificates.html", active_tab="certificates")
+
+    @app.get("/history")
+    @login_required
+    def history():
+        return render_template("history.html", active_tab="history")
+
+    @app.get("/dev/cert")
+    def dev_certificate():
+        if os.getenv("FLASK_ENV") == "production":
+            abort(404)
+        registry = load_registry()
+        theme = registry.get(request.args.get("theme", "academic"))
+        if theme is None:
+            abort(404)
+        from tempfile import TemporaryDirectory
+        from PIL import ImageDraw
+
+        with TemporaryDirectory(prefix="praman-dev-") as directory:
+            logo = Path(directory) / "logo.png"
+            image = Image.new("RGB", (240, 240), "white")
+            draw = ImageDraw.Draw(image)
+            draw.ellipse((25, 25, 215, 215), fill="#5980A6")
+            draw.text((83, 105), "BIT", fill="white")
+            image.save(logo)
+            institution = dict(get_db().execute("SELECT * FROM institution WHERE id = 1").fetchone())
+            institution["logo_dark_path"] = institution["logo_dark_path"] or str(logo)
+            institution["logo_light_path"] = institution["logo_light_path"] or str(logo)
+            event = {"title": "Workshop on Cybersecurity", "event_type": "Workshop",
+                     "department": institution["department"], "start_date": "2026-03-12",
+                     "end_date": "2026-03-14", "venue": "Main Auditorium"}
+            participant = {"name": request.args.get("name", "Aarav Sharma"),
+                           "usn": "1BI23IS001", "email": "", "department": event["department"]}
+            cert = {"cert_no": "PRM-DEV-0001", "cert_type": "participation",
+                    "issued_on": "2026-03-14", "verify_url": app.config["BASE_URL"] + "/verify/dev"}
+            context = build_certificate_context(event, participant, cert, theme, institution)
+            try:
+                pdf = render_document(f"themes/{theme['id']}/certificate/01.html", context,
+                                      Path(app.root_path).as_uri() + "/")
+            finally:
+                if context["qr_url"]:
+                    Path(context["qr_url"].removeprefix("file://")).unlink(missing_ok=True)
+        return Response(pdf, mimetype="application/pdf")
+
+    return app
+
+
+def _csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return session["csrf_token"]
+
+
+def _seed_database(app):
+    connection = get_db()
+    if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+        connection.execute(
+            "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')",
+            (
+                app.config["ADMIN_USER"],
+                generate_password_hash(app.config["ADMIN_PASS"]),
+            ),
+        )
+    if connection.execute("SELECT COUNT(*) FROM institution").fetchone()[0] == 0:
+        seed_path = Path(app.root_path) / "data" / "institution.json"
+        seed = json.loads(seed_path.read_text(encoding="utf-8"))
+        columns = ", ".join(("id", *seed.keys()))
+        placeholders = ", ".join("?" for _ in range(len(seed) + 1))
+        connection.execute(
+            f"INSERT INTO institution ({columns}) VALUES ({placeholders})",
+            (1, *seed.values()),
+        )
+    connection.commit()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    create_app().run()

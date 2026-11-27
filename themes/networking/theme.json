@@ -1,0 +1,49 @@
+{
+  "id": "networking",
+  "name": "Networking and IoT",
+  "priority": 7,
+  "motif": "circuit",
+  "keywords": [
+    "network",
+    "networking",
+    "iot",
+    "internet of things",
+    "protocol",
+    "tcp",
+    "routing",
+    "wireless",
+    "5g",
+    "embedded",
+    "sensor",
+    "mqtt",
+    "sdwan",
+    "packet",
+    "subnet"
+  ],
+  "templates": {
+    "brochure": [
+      "01",
+      "02"
+    ],
+    "certificate": [
+      "01",
+      "02"
+    ]
+  },
+  "brochure_tokens": {
+    "ink": "#0B2A2E",
+    "muted": "#4E6E72",
+    "accent": "#0E7C86",
+    "paper": "#FFFFFF",
+    "band": "#E4F2F3",
+    "logo": "dark"
+  },
+  "certificate_tokens": {
+    "ink": "#0B2A2E",
+    "muted": "#4E6E72",
+    "accent": "#0E7C86",
+    "paper": "#FFFFFF",
+    "band": "#E4F2F3",
+    "logo": "dark"
+  }
+}
