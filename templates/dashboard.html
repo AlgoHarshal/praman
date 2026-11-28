@@ -1,3 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · PRAMAN{% endblock %}
-{% block content %}<h1>Dashboard</h1><div id="calendar"></div>{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="dashboard-layout">
+  <section class="card"><div class="calendar-controls"><button id="previous" type="button">← Previous</button><h2 id="month-label"></h2><button id="next" type="button">Next →</button></div>
+    <div id="calendar" class="calendar" aria-label="Event calendar"></div><p id="empty-month" class="muted" hidden>No events scheduled. Click a date to add one.</p></section>
+  <aside class="card"><h2 id="selected-label">Select a date</h2><div id="day-events"></div><button id="new-event" type="button" hidden>New event on this date</button></aside>
+</div>
+<dialog id="existing-warning"><p>An event already exists on this date.</p><div class="dialog-actions"><button id="view-existing" type="button">View existing</button><button id="schedule-anyway" type="button">Schedule anyway</button><button id="cancel-existing" type="button">Cancel</button></div></dialog>
+<dialog id="event-dialog"><h2>New event</h2><form id="event-form" method="dialog">
+  <label>Event topic (without 'Workshop on')<input name="title" minlength="4" required></label><small>Example: Cloud Computing and Security. The certificate and brochure add the event type and duration for you.</small>
+  <label>Type<select name="event_type"><option value="workshop">Workshop</option><option value="seminar">Seminar</option><option value="fdp">Faculty Development Programme</option><option value="competition">Competition</option><option value="conference">Conference</option></select></label>
+  <label>Department<input name="department" value="{{ institution['department'] }}"></label>
+  <label>Venue<input name="venue"></label><label>Start date<input name="start_date" type="date" required></label><label>End date<input name="end_date" type="date" required></label>
+  <label>Description<textarea name="description"></textarea></label><label>Registration URL<input name="reg_url" type="url"></label>
+  <p id="event-error" role="alert"></p><div class="dialog-actions"><button type="submit">Create event</button><button id="cancel-event" type="button">Cancel</button></div>
+</form></dialog>
+<script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,14 +1,16 @@
 """Certificate context and HTML to PDF rendering."""
 
 from pathlib import Path
+import base64
+import mimetypes
 
 from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
 
 from services.certtext import cert_text
 from services.eventtext import date_range, duration_word, topic_from_title, type_label
-from services.motifs import frame, rosette
-from services.naming import bucket
+from services.motifs import frame, rosette, get as get_motif
+from services.naming import bucket, title_bucket
 from services.qr import qr_png
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +36,27 @@ def _image_uri(path):
         return ""
     path = Path(path)
     return (path if path.is_absolute() else ROOT / path).resolve().as_uri()
+
+
+def _image_data(path):
+    if not path:
+        return ""
+    path = Path(path)
+    path = path if path.is_absolute() else ROOT / path
+    if not path.is_file():
+        return ""
+    mime = mimetypes.guess_type(path.name)[0] or "image/png"
+    return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
+
+
+def _qr_data(url):
+    if not url:
+        return ""
+    path = Path(qr_png(url))
+    try:
+        return _image_data(path)
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def event_row_to_ev(row, cert_outcome=None):
@@ -81,4 +104,28 @@ def build_certificate_context(event, participant, cert, theme, institution):
         "name_class": bucket(name),
         "frame_svg": frame(tokens["accent"], tokens["ink"]),
         "rosette_svg": rosette(tokens["accent"]),
+    }
+
+
+def build_brochure_context(event, sessions, people, theme, institution):
+    """Supply precisely the fields read by the unchanged brochure template."""
+    tokens = theme["brochure_tokens"]
+    ev = event_row_to_ev(event)
+    registration = _value(event, "reg_url")
+    return {
+        "t": tokens,
+        "inst": {"college_name": _value(institution, "college_name"),
+                 "affiliation": _value(institution, "affiliation"),
+                 "address": _value(institution, "address"),
+                 "department": _value(institution, "department"),
+                 "logo_url": _image_data(_value(institution, "logo_light_path" if tokens["logo"] == "light" else "logo_dark_path"))},
+        "ev": {"title": ev["topic"], "type": ev["duration_word"] + " " + ev["type_label"],
+               "date_range": ev["date_range"], "venue": ev["venue"],
+               "description": _value(event, "description"), "reg_url": registration},
+        "days": [{key: _value(day, key) for key in ("day_no", "date", "time_range", "title")} for day in sessions],
+        "people": [{**{key: _value(person, key) for key in ("name", "designation", "organisation", "role")},
+                    "photo_url": _image_data(_value(person, "photo_path"))} for person in people],
+        "qr_url": _qr_data(registration),
+        "title_class": title_bucket(ev["topic"]),
+        "motif_svg": get_motif(theme["motif"], tokens["accent"]),
     }

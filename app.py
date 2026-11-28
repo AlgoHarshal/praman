@@ -26,6 +26,8 @@ from config import Config
 from services.db import close_db, get_db, init_db
 from services.render import build_certificate_context, render_document
 from services.themes import load_registry
+from services.events import events_api
+from services.brochure import brochure_api
 
 
 IMAGE_FIELDS = {
@@ -72,6 +74,8 @@ def create_app(test_config=None):
         )
 
     app.teardown_appcontext(close_db)
+    app.register_blueprint(events_api)
+    app.register_blueprint(brochure_api)
 
     with app.app_context():
         init_db()
@@ -87,6 +91,13 @@ def create_app(test_config=None):
             "institution": institution,
             "allow_signup": app.config["ALLOW_SIGNUP"],
         }
+
+    @app.before_request
+    def require_api_login():
+        if request.path.startswith(("/api/", "/events/", "/brochure/")) and "user_id" not in session:
+            if request.path.startswith("/api/"):
+                return {"error": "Login required."}, 401
+            return redirect(url_for("login"))
 
     @app.before_request
     def check_csrf():
@@ -259,7 +270,8 @@ def create_app(test_config=None):
     @app.get("/brochure")
     @login_required
     def brochure():
-        return render_template("brochure.html", active_tab="brochure")
+        events = get_db().execute("SELECT id,title,start_date,end_date FROM events ORDER BY start_date DESC,id DESC").fetchall()
+        return render_template("brochure.html", active_tab="brochure", events=events)
 
     @app.get("/certificates")
     @login_required

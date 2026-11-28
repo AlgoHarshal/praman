@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Brochure wizard · PRAMAN{% endblock %}
+{% block content %}
+<h1>Brochure · {{ event.title }}</h1>
+<nav class="wizard-steps" aria-label="Brochure steps">1 Details · 2 Description · 3 People · 4 Design · 5 Preview · 6 Generate</nav>
+<section class="card wizard-card" id="wizard" data-event-id="{{ event.id }}">
+  <div class="wizard-pages">
+    <section data-step="1"><h2>1 Details</h2>
+      <label>Event topic (without 'Workshop on')<input name="title" value="{{ event.title }}" minlength="4" required></label>
+      <small>Example: Cloud Computing and Security. The certificate and brochure add the event type and duration for you.</small>
+      <label>Type<select name="event_type">{% for value, text in [('workshop','Workshop'),('seminar','Seminar'),('fdp','Faculty Development Programme'),('competition','Competition'),('conference','Conference')] %}<option value="{{ value }}" {% if event.event_type==value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+      <label>Department<input name="department" value="{{ event.department or institution_profile.department }}"></label>
+      <label>Venue<input name="venue" value="{{ event.venue or '' }}"></label>
+      <label>Start date<input name="start_date" type="date" value="{{ event.start_date }}"></label>
+      <label>End date<input name="end_date" type="date" value="{{ event.end_date }}"></label>
+    </section>
+    <section data-step="2" hidden><h2>2 Description</h2><label>Overall description <textarea name="description" rows="6" id="description">{{ event.description or '' }}</textarea></label>
+      <small><span id="description-count">0</span> characters · 40–120 words suggested</small>
+      <label>Certificate outcome sentence (optional)<textarea name="cert_outcome" maxlength="280" rows="3">{{ event.cert_outcome or '' }}</textarea></label>
+      <h3>Optional schedule</h3><div id="schedule-rows"></div><button type="button" id="add-session">Add session</button>
+    </section>
+    <section data-step="3" hidden><h2>3 People</h2><p>Resource persons and coordinators · maximum 8</p><div id="people-rows"></div><button type="button" id="add-person">Add person</button></section>
+    <section data-step="4" hidden><h2>4 Design</h2><p>Canvas: <strong>A3 portrait</strong> · Orientation: <strong>portrait</strong></p>
+      <div id="recommended-theme" class="theme-card"></div><button type="button" id="change-theme">Change theme</button>
+      <div id="theme-grid" class="theme-grid" hidden>{% for theme in themes %}<button type="button" data-theme="{{ theme.id }}">{{ theme.name }}</button>{% endfor %}</div>
+      <label>Registration URL<input name="reg_url" type="url" value="{{ event.reg_url or '' }}"></label>
+      <h3>Brochure template</h3><div class="template-choices"><label class="template-card"><span class="template-thumb"><i></i><i></i><i></i></span><input type="radio" name="brochure_template" value="01" checked> 01</label><label class="template-card"><span class="template-thumb muted-thumb"><i></i><i></i><i></i></span><input type="radio" name="brochure_template" value="02" disabled> 02 (Milestone 6)</label></div>
+    </section>
+    <section data-step="5" hidden><h2>5 Preview</h2><button type="button" id="refresh-preview">Regenerate preview</button><div class="preview-viewport"><iframe id="brochure-preview" title="Brochure preview"></iframe></div></section>
+    <section data-step="6" hidden><h2>6 Generate</h2><p>Ready to publish the brochure.</p><button type="button" id="generate-pdf">Generate brochure PDF</button></section>
+  </div>
+  <p id="wizard-error" role="alert"></p><div class="wizard-actions"><button type="button" id="back-step">Back</button><button type="button" id="next-step">Save and continue</button></div>
+</section>
+<script id="wizard-data" type="application/json">{{ {'days':days,'people':people,'theme_id':event.theme_id,'theme_score':event.theme_score,'hits':event.theme_matched_on}|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/brochure.js') }}"></script>
+{% endblock %}
