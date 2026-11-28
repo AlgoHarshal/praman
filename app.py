@@ -227,6 +227,7 @@ def create_app(test_config=None):
                         "hod_name",
                         "hod_designation",
                         "principal_designation",
+                        "chairman_name",
                     )
                 }
                 if not values["college_name"] or not values["department"]:
@@ -271,7 +272,9 @@ def create_app(test_config=None):
     @login_required
     def brochure():
         events = get_db().execute("SELECT id,title,start_date,end_date FROM events ORDER BY start_date DESC,id DESC").fetchall()
-        return render_template("brochure.html", active_tab="brochure", events=events)
+        from services.eventtext import date_range
+        display_events = [{**dict(event), "date_range": date_range(event["start_date"], event["end_date"])[0]} for event in events]
+        return render_template("brochure.html", active_tab="brochure", events=display_events)
 
     @app.get("/certificates")
     @login_required

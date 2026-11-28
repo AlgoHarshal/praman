@@ -120,3 +120,14 @@ def rosette(accent: str) -> str:
             f'<path d="M5 10L3 16l5-3 5 3-2-6" fill="{accent}"/>'
             f'<circle cx="8" cy="7" r="5" fill="white" stroke="{accent}" stroke-width="1"/>'
             f'<circle cx="8" cy="7" r="3" fill="none" stroke="{accent}" stroke-width=".5"/></svg>')
+
+
+def icon(name: str, colour: str) -> str:
+    paths = {
+        "calendar": '<rect x="2" y="4" width="20" height="18" rx="2"/><path d="M7 2v5M17 2v5M2 10h20"/>',
+        "pin": '<path d="M12 23s8-7 8-13a8 8 0 1 0-16 0c0 6 8 13 8 13z"/><circle cx="12" cy="10" r="3"/>',
+        "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 3"/>',
+    }
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="9mm" viewBox="0 0 24 24" '
+            f'fill="none" stroke="{colour}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
+            f'{paths.get(name, "")}</svg>')

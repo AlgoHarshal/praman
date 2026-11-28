@@ -89,8 +89,10 @@ def save_step(event_id, step):
                       rec["theme_id"], rec["score"], json.dumps(rec["hits"]), event_id))
     elif step == 2:
         days = data.get("sessions", [])
-        if not isinstance(days, list) or len(days) > 30:
-            return jsonify({"errors": {"sessions": "Provide at most 30 schedule rows."}}), 422
+        if not isinstance(days, list) or len(days) > 5:
+            return jsonify({"errors": {"sessions": "Maximum 5 schedule rows."}}), 422
+        if len(str(data.get("description", ""))) > 600:
+            return jsonify({"errors": {"description": "Description must be 600 characters or fewer."}}), 422
         if len(str(data.get("cert_outcome", ""))) > 280:
             return jsonify({"errors": {"cert_outcome": "Maximum 280 characters."}}), 422
         rec = recommendation({"title": event["title"], "event_type": event["event_type"],
@@ -109,8 +111,11 @@ def save_step(event_id, step):
                          (event_id, int(day.get("day_no") or 1), day.get("date"), day.get("time_range"), day["title"], index))
     elif step == 3:
         people = data.get("people", [])
-        if not isinstance(people, list) or len(people) > 8:
-            return jsonify({"errors": {"people": "Maximum 8 resource persons; a ninth person will not fit."}}), 422
+        if not isinstance(people, list):
+            return jsonify({"errors": {"people": "People must be a list."}}), 422
+        coordinator_count = sum(p.get("role") == "coordinator" for p in people)
+        if len(people) - coordinator_count > 8 or coordinator_count > 2:
+            return jsonify({"errors": {"people": "Maximum 8 resource persons and 2 coordinators."}}), 422
         existing = {row["id"]: row for row in conn.execute("SELECT * FROM people WHERE event_id=?", (event_id,))}
         prepared = []
         for index, person in enumerate(people):

@@ -8,6 +8,13 @@ THEMES_DIR = Path(__file__).resolve().parent.parent / "themes"
 REQUIRED = {"id", "name", "keywords", "templates", "brochure_tokens", "certificate_tokens"}
 
 
+def blend_hex(base, overlay, fraction):
+    """Blend two opaque #RRGGBB colours; fractions are 0..1."""
+    left = [int(base[index:index + 2], 16) for index in (1, 3, 5)]
+    right = [int(overlay[index:index + 2], 16) for index in (1, 3, 5)]
+    return "#" + "".join(f"{round(a * (1 - fraction) + b * fraction):02X}" for a, b in zip(left, right))
+
+
 def load_registry() -> dict[str, dict]:
     registry = {}
     for path in sorted(THEMES_DIR.glob("*/theme.json")):

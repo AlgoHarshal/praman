@@ -34,7 +34,7 @@ def init_db():
         if not database_path.exists() or not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='institution'").fetchone():
             connection.executescript(schema_path.read_text(encoding="utf-8"))
         for table, columns in {
-            "institution": ("logo_right_path", "accreditation_banner_path", "hod_designation", "principal_designation"),
+            "institution": ("logo_right_path", "accreditation_banner_path", "hod_designation", "principal_designation", "chairman_name"),
             "events": ("cert_outcome",),
         }.items():
             existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}

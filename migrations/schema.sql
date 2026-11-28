@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS institution (
   hod_name            TEXT,
   hod_sign_path       TEXT,
   hod_designation     TEXT,
+  chairman_name       TEXT,
   updated_at          TEXT
 );
 

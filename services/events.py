@@ -8,6 +8,7 @@ from datetime import date
 from flask import Blueprint, jsonify, request
 
 from services.db import get_db
+from services.eventtext import date_range
 from services.themes import load_registry, match_theme
 
 events_api = Blueprint("events_api", __name__)
@@ -29,6 +30,8 @@ def validate(data, existing=None):
         errors["end_date"] = "End date must be on or after start date."
     if len(merged["cert_outcome"]) > 280:
         errors["cert_outcome"] = "Certificate outcome must be 280 characters or fewer."
+    if len(merged["description"]) > 600:
+        errors["description"] = "Description must be 600 characters or fewer."
     return merged, errors
 
 
@@ -52,6 +55,7 @@ def unique_code(conn, title, year):
 
 def event_json(conn, row):
     result = dict(row)
+    result["date_range"] = date_range(row["start_date"], row["end_date"])[0]
     result["theme_matched_on"] = json.loads(result["theme_matched_on"] or "[]")
     result["participant_count"] = conn.execute("SELECT count(*) FROM participants WHERE event_id=?", (row["id"],)).fetchone()[0]
     result["certificate_count"] = conn.execute("SELECT count(*) FROM certificates WHERE event_id=?", (row["id"],)).fetchone()[0]

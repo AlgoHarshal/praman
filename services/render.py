@@ -5,13 +5,15 @@ import base64
 import mimetypes
 
 from jinja2 import Environment, FileSystemLoader
+from markupsafe import Markup
 from weasyprint import HTML
 
 from services.certtext import cert_text
-from services.eventtext import date_range, duration_word, topic_from_title, type_label
-from services.motifs import frame, rosette, get as get_motif
+from services.eventtext import date_range, duration_word, topic_from_title, type_label, short_date, first_time, display_url, initials, normalise_time_range
+from services.motifs import frame, rosette, icon, get as get_motif
 from services.naming import bucket, title_bucket
 from services.qr import qr_png
+from services.themes import blend_hex
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV = Environment(loader=FileSystemLoader(ROOT), autoescape=True)
@@ -108,24 +110,54 @@ def build_certificate_context(event, participant, cert, theme, institution):
 
 
 def build_brochure_context(event, sessions, people, theme, institution):
-    """Supply precisely the fields read by the unchanged brochure template."""
-    tokens = theme["brochure_tokens"]
+    """Supply the shared preview and PDF context for the brochure."""
+    tokens = dict(theme["brochure_tokens"])
+    tokens["soft"] = blend_hex(tokens["paper"], tokens["accent"], .04)
+    tokens["band2"] = blend_hex(tokens["band"], "#000000", .12)
+    band_rgb = [int(tokens["band"][index:index + 2], 16) for index in (1, 3, 5)]
+    tokens["hero_text"] = "#FFFFFF" if sum(weight * channel for weight, channel in zip((.2126, .7152, .0722), band_rgb)) < 150 else tokens["ink"]
     ev = event_row_to_ev(event)
     registration = _value(event, "reg_url")
+    college_name = _value(institution, "college_name")
+    brochure_date_html = Markup(str(ev["date_range_html"]).replace("<sup>", '<span class="ordinal"><sup>').replace("</sup>", "</sup></span>"))
+    signers = []
+    for name, role in (("hod_name", "hod_designation"), ("principal_name", "principal_designation")):
+        if _value(institution, name):
+            signers.append({"name": _value(institution, name),
+                            "role": _value(institution, role) or ("Head of Department" if name == "hod_name" else "Principal")})
+    if _value(institution, "chairman_name"):
+        signers.append({"name": _value(institution, "chairman_name"), "role": "Chairman"})
+    for person in people:
+        if _value(person, "role") == "coordinator" and _value(person, "name"):
+            signers.append({"name": _value(person, "name"), "role": "Coordinator"})
     return {
         "t": tokens,
-        "inst": {"college_name": _value(institution, "college_name"),
-                 "affiliation": _value(institution, "affiliation"),
+        "inst": {"college_name": college_name,
+                 "affiliation_lines": _value(institution, "affiliation").splitlines(),
                  "address": _value(institution, "address"),
                  "department": _value(institution, "department"),
-                 "logo_url": _image_data(_value(institution, "logo_light_path" if tokens["logo"] == "light" else "logo_dark_path"))},
+                 "logo_url": _image_data(_value(institution, "logo_light_path" if tokens["logo"] == "light" else "logo_dark_path")),
+                 "logo_right_url": _image_data(_value(institution, "logo_right_path")),
+                 "banner_url": _image_data(_value(institution, "accreditation_banner_path")),
+                 "hod_name": _value(institution, "hod_name"),
+                 "hod_designation": _value(institution, "hod_designation"),
+                 "principal_name": _value(institution, "principal_name"),
+                 "principal_designation": _value(institution, "principal_designation"),
+                 "chairman_name": _value(institution, "chairman_name")},
         "ev": {"title": ev["topic"], "type": ev["duration_word"] + " " + ev["type_label"],
-               "date_range": ev["date_range"], "venue": ev["venue"],
-               "description": _value(event, "description"), "reg_url": registration},
-        "days": [{key: _value(day, key) for key in ("day_no", "date", "time_range", "title")} for day in sessions],
+               "date_range_html": brochure_date_html, "venue": ev["venue"],
+               "description": _value(event, "description"), "reg_url": registration,
+               "display_url": display_url(registration), "time_text": first_time(sessions)},
+        "days": [{"day_no": _value(day, "day_no"), "date": short_date(_value(day, "date")),
+                  "time_range": normalise_time_range(_value(day, "time_range")), "title": _value(day, "title")} for day in sessions],
         "people": [{**{key: _value(person, key) for key in ("name", "designation", "organisation", "role")},
-                    "photo_url": _image_data(_value(person, "photo_path"))} for person in people],
+                    "photo_url": _image_data(_value(person, "photo_path")), "initials": initials(_value(person, "name"))}
+                   for person in people if _value(person, "role") != "coordinator"],
+        "signers": signers,
+        "name_size": 26 if len(college_name) <= 30 else 22 if len(college_name) <= 38 else 18,
+        "dark_theme": tokens["logo"] == "light",
         "qr_url": _qr_data(registration),
         "title_class": title_bucket(ev["topic"]),
         "motif_svg": get_motif(theme["motif"], tokens["accent"]),
+        "icons": {name: icon(name, tokens["accent"]) for name in ("calendar", "pin", "clock")},
     }

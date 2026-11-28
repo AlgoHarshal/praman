@@ -14,12 +14,12 @@
       <label>Start date<input name="start_date" type="date" value="{{ event.start_date }}"></label>
       <label>End date<input name="end_date" type="date" value="{{ event.end_date }}"></label>
     </section>
-    <section data-step="2" hidden><h2>2 Description</h2><label>Overall description <textarea name="description" rows="6" id="description">{{ event.description or '' }}</textarea></label>
-      <small><span id="description-count">0</span> characters · 40–120 words suggested</small>
+    <section data-step="2" hidden><h2>2 Description</h2><label>Overall description <textarea name="description" rows="6" id="description" maxlength="600">{{ event.description or '' }}</textarea></label>
+      <small><span id="description-count">0</span>/600 characters · 40–120 words suggested</small>
       <label>Certificate outcome sentence (optional)<textarea name="cert_outcome" maxlength="280" rows="3">{{ event.cert_outcome or '' }}</textarea></label>
-      <h3>Optional schedule</h3><div id="schedule-rows"></div><button type="button" id="add-session">Add session</button>
+      <h3>Optional schedule · maximum 5 rows</h3><small>Include AM/PM if it is ambiguous, e.g. 10:00 AM - 1:00 PM</small><div id="schedule-rows"></div><button type="button" id="add-session">Add session</button>
     </section>
-    <section data-step="3" hidden><h2>3 People</h2><p>Resource persons and coordinators · maximum 8</p><div id="people-rows"></div><button type="button" id="add-person">Add person</button></section>
+    <section data-step="3" hidden><h2>3 People</h2><p>Maximum 8 resource persons and 2 coordinators</p><div id="people-rows"></div><button type="button" id="add-person">Add person</button></section>
     <section data-step="4" hidden><h2>4 Design</h2><p>Canvas: <strong>A3 portrait</strong> · Orientation: <strong>portrait</strong></p>
       <div id="recommended-theme" class="theme-card"></div><button type="button" id="change-theme">Change theme</button>
       <div id="theme-grid" class="theme-grid" hidden>{% for theme in themes %}<button type="button" data-theme="{{ theme.id }}">{{ theme.name }}</button>{% endfor %}</div>

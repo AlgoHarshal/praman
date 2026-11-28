@@ -16,6 +16,7 @@
       <label>Head of department name <input name="hod_name" value="{{ current['hod_name'] or '' }}"></label>
       <label>Principal designation <input name="principal_designation" value="{{ current['principal_designation'] or '' }}" placeholder="Principal, BIT"></label>
       <label>HOD designation <input name="hod_designation" value="{{ current['hod_designation'] or '' }}" placeholder="HOD & Vice Principal, BIT"></label>
+      <label>Chairman name <input name="chairman_name" value="{{ current['chairman_name'] or '' }}"></label>
     </div>
     <div class="upload-grid">
       {% for field, label, column in [

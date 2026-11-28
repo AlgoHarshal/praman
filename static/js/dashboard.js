@@ -21,7 +21,7 @@ async function renderMonth(){
 async function selectDay(date){selected=date;selectedLabel.textContent=new Date(date+'T12:00:00').toLocaleDateString(undefined,{dateStyle:'long'});
   const items=await api('GET','/api/events?date='+encodeURIComponent(date));dayEvents.replaceChildren();
   for(const ev of items){const card=document.createElement('article');card.className='event-list-card';const title=document.createElement('h3');title.textContent=ev.title;
-    const details=document.createElement('p');details.textContent=`${ev.start_date} – ${ev.end_date} · ${ev.participant_count} participants · ${ev.certificate_count} certificates`;
+    const details=document.createElement('p');details.textContent=`${ev.date_range} · ${ev.participant_count} participants · ${ev.certificate_count} certificates`;
     const open=document.createElement('a');open.href=`/events/${ev.id}`;open.textContent='Open';const brochure=document.createElement('a');brochure.href=`/brochure/${ev.id}`;brochure.textContent='Brochure';card.append(title,details,open,brochure);dayEvents.append(card)}
   newButton.hidden=false;await renderMonth();}
 function showForm(){form.reset();form.elements.start_date.value=selected;form.elements.end_date.value=selected;dialog.showModal()}

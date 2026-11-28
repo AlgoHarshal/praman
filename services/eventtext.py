@@ -65,3 +65,43 @@ def topic_from_title(title, event_type):
         if phrase:
             text = re.sub(r"^" + re.escape(phrase) + r"\s+(?:on|in|for)\s+", "", text, count=1, flags=re.I)
     return text.strip(" \t\r\n\"'“”")
+
+
+def short_date(iso):
+    try:
+        return date.fromisoformat(iso).strftime("%d %b")
+    except (ValueError, TypeError):
+        return ""
+
+
+def first_time(sessions):
+    def field(row, key, default=None):
+        try:
+            return row[key] if row[key] is not None else default
+        except (KeyError, IndexError, TypeError):
+            return default
+    for row in sorted(sessions, key=lambda item: (field(item, "day_no", 0), field(item, "sort_order", 0))):
+        value = str(field(row, "time_range", "") or "").strip()
+        if not value:
+            continue
+        first = re.split(r"\s+to\s+|[-–]", value, maxsplit=1, flags=re.I)[0].strip()
+        if re.search(r"\d", first):
+            return first + " onwards"
+    return None
+
+
+def normalise_time_range(value):
+    """Preserve the typed times while using one display separator."""
+    text = str(value or "").strip()
+    halves = re.split(r"\s+to\s+|\s*[-–]\s*", text, maxsplit=1, flags=re.I)
+    return " – ".join(part.strip() for part in halves) if len(halves) == 2 else text
+
+
+def display_url(url, max_len=38):
+    value = re.sub(r"^https?://", "", str(url or "").strip(), flags=re.I)
+    value = re.sub(r"^www\.", "", value, flags=re.I).rstrip("/")
+    return value if len(value) <= max_len else value[:max(0, max_len - 1)] + "…"
+
+
+def initials(name):
+    return "".join(part[0] for part in str(name or "").split()[:2]).upper()

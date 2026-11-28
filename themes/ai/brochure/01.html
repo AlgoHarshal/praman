@@ -1,115 +1,84 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>{{ ev.title }}</title>
+<html lang="en"><head><meta charset="utf-8"><title>{{ ev.title }}</title>
 <style>
-@page { size: A3 portrait; margin: 0; }
-:root{
-  --ink:{{ t.ink }}; --muted:{{ t.muted }}; --accent:{{ t.accent }};
-  --paper:{{ t.paper }}; --band:{{ t.band }};
-  --display:"Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;
-  --body:"Barlow","Segoe UI",Arial,sans-serif;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-.page{width:297mm;height:420mm;background:var(--paper);color:var(--ink);
-      display:flex;flex-direction:column;position:relative;overflow:hidden}
-.motif{position:absolute;inset:0;opacity:.10;pointer-events:none}
-
-/* ---------- institution (locked) ---------- */
-.inst-band{height:38mm;flex:none;min-height:0;overflow:hidden;
-           display:flex;align-items:center;gap:8mm;padding:6mm 18mm;
-           border-bottom:.8mm solid var(--accent)}
-.inst-band img{height:24mm}
-.inst-text{flex:1;text-align:center}
-.inst-text h1{font-family:var(--display);font-size:22pt;text-transform:uppercase;letter-spacing:.03em}
-.inst-text p{font-family:var(--body);font-size:9pt;color:var(--muted);line-height:1.4}
-
-/* ---------- hero ---------- */
-.hero{height:120mm;flex:none;min-height:0;overflow:hidden;
-      display:flex;flex-direction:column;justify-content:center;
-      padding:14mm 22mm;border-bottom:.4mm solid var(--muted)}
-.kicker{font-family:var(--display);font-size:13pt;letter-spacing:.3em;
-        text-transform:uppercase;color:var(--accent)}
-.hero h2{font-family:var(--display);font-size:52pt;line-height:1.06;margin-top:6mm;
-         max-width:250mm;overflow-wrap:anywhere}
+@page{size:A3 portrait;margin:0}
+:root{--ink:{{ t.ink }};--muted:{{ t.muted }};--accent:{{ t.accent }};--paper:{{ t.paper }};--soft:{{ t.soft }};--band:{{ t.band }};--band2:{{ t.band2 }};--hero-text:{{ t.hero_text }}}
+*{box-sizing:border-box}body{margin:0;font-family:"Barlow",Arial,sans-serif}
+.page{width:297mm;height:420mm;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);overflow:hidden}
+.inst-band,.accred,.hero,.info,.speakers,.qrband,.signers{flex:none;min-height:0;overflow:hidden}
+.inst-band{height:40mm;padding:5mm 16mm;display:flex;align-items:center;background:var(--paper)}
+.inst-band .logo,.inst-band .spacer{width:24mm;height:24mm;flex:none;object-fit:contain}
+.inst-text{flex:1;min-width:0;text-align:center}
+.inst-text h1{font-family:"Libre Baskerville","Liberation Serif",serif;font-size:30pt;line-height:1.1;font-weight:700;text-transform:uppercase;margin:0}
+.inst-text h1{white-space:nowrap}
+.inst-text .affiliation,.inst-text .address{font-size:9pt;color:var(--muted);line-height:1.25}
+.inst-text .department{font-size:11pt;font-weight:700;text-transform:uppercase;line-height:1.25}
+.accred{height:17mm;padding:.2mm 16mm;background:var(--soft);border-top:.3mm solid var(--accent);border-bottom:.3mm solid var(--accent);text-align:center}
+.accred img{display:block;width:100%;height:14mm;object-fit:contain}
+.plate{background:#fff;border-radius:2mm;padding:1.5mm;display:table;margin:0 auto}
+.inst-band .plate{display:block;width:24mm;height:24mm;flex:none;margin:0}.inst-band .plate img{width:21mm;height:21mm;object-fit:contain}
+.accred .plate{width:auto;height:17mm;max-width:100%}.accred .plate img{display:block;width:auto;max-width:100%;height:14mm;object-fit:contain}
+.hero{height:58mm;position:relative;background:linear-gradient(135deg,var(--band),var(--band2));text-align:center;padding:22mm 16mm 0}
+.hero .motif{position:absolute;top:0;left:0;width:100%;height:100%;opacity:.10;pointer-events:none}
+.hero .kicker{position:relative;color:var(--accent);font-family:"Barlow Condensed",sans-serif;font-size:12pt;letter-spacing:.3em;text-transform:uppercase}
+.hero h2{position:relative;color:var(--hero-text);font-family:"Barlow Condensed",sans-serif;font-size:52pt;line-height:1.08;max-width:250mm;margin:5mm auto 0;overflow-wrap:anywhere}
 .hero h2.len-l{font-size:40pt}
-.hero .when{font-family:var(--body);font-size:13pt;color:var(--muted);margin-top:8mm;line-height:1.5}
-.hero .desc{font-family:var(--body);font-size:11pt;line-height:1.7;color:var(--muted);
-            margin-top:8mm;max-width:240mm}
-
-/* ---------- schedule (flexible) ---------- */
-.schedule{flex:1 1 auto;min-height:0;overflow:hidden;padding:10mm 22mm}
-.schedule h3{font-family:var(--display);font-size:16pt;text-transform:uppercase;
-             letter-spacing:.1em;color:var(--accent);margin-bottom:5mm}
-.day{display:flex;gap:8mm;padding:3.5mm 0;border-top:.3mm solid rgba(128,128,128,.35)}
-.day .d{width:40mm;font-family:var(--display);font-size:11pt;flex:none}
-.day .t{width:28mm;font-family:var(--body);font-size:10pt;color:var(--muted);flex:none}
-.day .s{font-family:var(--body);font-size:10.5pt;line-height:1.5;color:var(--muted)}
-
-/* ---------- speakers ---------- */
-.speakers{height:126mm;flex:none;min-height:0;overflow:hidden;padding:8mm 22mm;
-          border-top:.4mm solid var(--muted)}
-.speakers h3{font-family:var(--display);font-size:16pt;text-transform:uppercase;
-             letter-spacing:.1em;color:var(--accent);margin-bottom:4mm}
-.grid{display:flex;flex-wrap:wrap;gap:6mm 8mm}
-.card{width:56mm;text-align:center}
-.card img{width:20mm;height:20mm;border-radius:50%;object-fit:cover;margin-bottom:2mm}
-.card .n{font-family:var(--display);font-size:11pt;line-height:1.2}
-.card .r{font-family:var(--body);font-size:8.5pt;color:var(--muted);line-height:1.3}
-
-/* ---------- footer ---------- */
-.footer{height:30mm;flex:none;min-height:0;overflow:hidden;
-        display:flex;align-items:center;justify-content:space-between;
-        padding:0 22mm;border-top:.8mm solid var(--accent)}
-.footer img{width:22mm;height:22mm}
-.footer .reg{font-family:var(--body);font-size:9.5pt;color:var(--muted);line-height:1.45;
-             text-align:right}
-</style></head>
-<body>
+.info{height:24mm;padding:3mm 16mm;display:flex;background:var(--band2)}
+.info .item{flex:1;min-width:0;text-align:center;padding:0 4mm;color:white}
+.info .item+.item{border-left:.3mm solid rgba(255,255,255,.25)}
+.info .icon{display:block;height:9mm}.info .label{font-size:8pt;letter-spacing:.15em;color:var(--accent);text-transform:uppercase}
+.info .value{font-size:17pt;height:12mm;line-height:6mm;overflow:hidden;letter-spacing:normal;word-spacing:normal;white-space:normal;text-align:center;color:var(--hero-text)}
+.info .value sup{font-size:.6em;line-height:0;vertical-align:baseline;position:relative;top:-.45em;letter-spacing:0;word-spacing:0;margin:0}
+.ordinal{display:inline-block;position:relative;top:-.45em;line-height:0;letter-spacing:0;word-spacing:0}
+.about{flex:1 1 auto;min-height:0;overflow:hidden;background:var(--soft);padding:10mm 16mm;color:var(--ink)}
+.about h3,.speakers h3{font-family:"Barlow",Arial,sans-serif;font-size:11pt;letter-spacing:.15em;font-weight:700;margin:0 0 3mm}
+.about h3::after,.speakers h3::after{content:"";display:block;width:14mm;height:1mm;background:var(--accent);margin-top:2mm}
+.about .description{font-size:11pt;line-height:1.55;color:var(--muted);margin:0 0 8mm;white-space:pre-line}
+.schedule-row{height:8.5mm;min-height:0;overflow:hidden;display:flex;align-items:center;border-bottom:.2mm solid var(--accent);font-size:10pt}
+.schedule-row .day{width:38mm;flex:none;font-weight:700}.schedule-row .time{width:46mm;flex:none;font-weight:700;color:var(--accent);padding-right:4mm;white-space:normal;overflow-wrap:anywhere;overflow:hidden;line-height:1.2;max-height:2.4em}
+.schedule-row .session-title{flex:1;min-width:0;color:var(--muted)}
+.speakers{height:68mm;padding:8mm 16mm 0;background:var(--paper)}
+.speakers .grid{display:flex;flex-wrap:wrap}
+.speakers .card{width:60mm;height:18mm;flex:none;display:flex;align-items:flex-start;overflow:hidden;margin:0 8mm 6mm 0}
+.speakers .card:nth-child(4n){margin-right:0}
+.speakers .portrait{width:16mm;height:16mm;flex:none;border:.6mm solid var(--accent);border-radius:50%;overflow:hidden}
+.speakers .portrait img{width:100%;height:100%;object-fit:cover}
+.speakers .ph{width:100%;height:100%;text-align:center;line-height:15mm;font-size:11pt;font-weight:700;color:var(--accent)}
+.speakers .card-text{flex:1;min-width:0;margin-left:3mm}
+.speakers .person-name{font-size:11pt;font-weight:700;line-height:1.2;max-height:1.2em;overflow:hidden;white-space:nowrap}
+.speakers .designation{font-size:8.5pt;color:var(--muted);line-height:1.2;max-height:2.4em;overflow:hidden}
+.speakers .organisation{font-size:8.5pt;color:var(--muted);line-height:1.2;max-height:1.2em;overflow:hidden;white-space:nowrap}
+.qrband{height:22mm;padding:3mm 16mm;display:flex;align-items:center;background:var(--band)}
+.qrbox{width:22mm;height:22mm;flex:none;padding:1.5mm;background:white}
+.qrbox img{width:19mm;height:19mm}.qrband .prompt{flex:1;text-align:center;color:var(--accent);font-size:14pt;letter-spacing:.25em}
+.qrband .url{width:70mm;flex:none;text-align:right;font-size:9pt;color:var(--hero-text);overflow-wrap:anywhere}
+.signers{height:14mm;padding:2mm 16mm;display:flex;align-items:center;background:var(--band2)}
+.signer{flex:1;min-width:0;text-align:center;color:var(--hero-text);font-size:10pt;font-weight:700}
+.signer+.signer{border-left:.2mm solid rgba(255,255,255,.25)}
+.signer .role{font-size:8pt;font-weight:400;opacity:.7}
+</style></head><body>
 <div class="page">
-  <div class="motif">{{ motif_svg|safe }}</div>
-
   <header class="inst-band">
-    {% if inst.logo_url %}<img src="{{ inst.logo_url }}" alt="">{% endif %}
-    <div class="inst-text">
-      <h1>{{ inst.college_name }}</h1>
-      <p>{{ inst.affiliation }}<br>{{ inst.address }}<br><strong>{{ inst.department }}</strong></p>
-    </div>
+    {% if inst.logo_url %}<img class="logo" src="{{ inst.logo_url }}" alt="">{% else %}<span class="spacer"></span>{% endif %}
+    <div class="inst-text"><h1 style="font-size:{{ name_size }}pt">{{ inst.college_name }}</h1>
+      <div class="affiliation">{% for line in inst.affiliation_lines %}<div>{{ line }}</div>{% endfor %}</div>
+      <div class="address">{{ inst.address }}</div><div class="department">{{ inst.department }}</div></div>
+    {% if inst.logo_right_url %}{% if dark_theme %}<span class="plate"><img src="{{ inst.logo_right_url }}" alt=""></span>{% else %}<img class="logo" src="{{ inst.logo_right_url }}" alt="">{% endif %}{% else %}<span class="spacer"></span>{% endif %}
   </header>
-
-  <section class="hero">
-    <div class="kicker">{{ ev.type }}</div>
-    <h2 class="{{ title_class }}">{{ ev.title }}</h2>
-    <div class="when">{{ ev.date_range }} &middot; {{ ev.venue }}</div>
-    <p class="desc">{{ ev.description }}</p>
+  <div class="accred">{% if inst.banner_url %}{% if dark_theme %}<span class="plate"><img src="{{ inst.banner_url }}" alt=""></span>{% else %}<img src="{{ inst.banner_url }}" alt="">{% endif %}{% endif %}</div>
+  <section class="hero"><div class="motif">{{ motif_svg|safe }}</div><div class="kicker">{{ ev.type }}</div><h2 class="{{ title_class }}">{{ ev.title }}</h2></section>
+  <section class="info">
+    <div class="item"><span class="icon">{{ icons.calendar|safe }}</span><div class="label">Date</div><div class="value">{{ ev.date_range_html }}</div></div>
+    {% if ev.venue %}<div class="item"><span class="icon">{{ icons.pin|safe }}</span><div class="label">Venue</div><div class="value">{{ ev.venue }}</div></div>{% endif %}
+    {% if ev.time_text %}<div class="item"><span class="icon">{{ icons.clock|safe }}</span><div class="label">Time</div><div class="value">{{ ev.time_text }}</div></div>{% endif %}
   </section>
-
-  <section class="schedule">
-    {% if days %}<h3>Schedule</h3>{% endif %}
-    {% for d in days %}
-    <div class="day">
-      <div class="d">Day {{ d.day_no }}{% if d.date %} &middot; {{ d.date }}{% endif %}</div>
-      <div class="t">{{ d.time_range }}</div>
-      <div class="s">{{ d.title }}</div>
-    </div>
-    {% endfor %}
+  <section class="about"><h3>ABOUT THE EVENT</h3><p class="description">{{ ev.description }}</p>
+    {% if days %}<h3>SCHEDULE</h3>{% for day in days %}<div class="schedule-row"><div class="day">Day {{ day.day_no }} · {{ day.date }}</div><div class="time">{{ day.time_range }}</div><div class="session-title">{{ day.title }}</div></div>{% endfor %}{% endif %}
   </section>
-
-  <section class="speakers">
-    <h3>Resource persons</h3>
-    <div class="grid">
-      {% for p in people %}
-      <div class="card">
-        {% if p.photo_url %}<img src="{{ p.photo_url }}" alt="">{% endif %}
-        <div class="n">{{ p.name }}</div>
-        <div class="r">{{ p.designation }}{% if p.organisation %}<br>{{ p.organisation }}{% endif %}</div>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <footer class="footer">
-    {% if qr_url %}<img src="{{ qr_url }}" alt="">{% endif %}
-    <div class="reg">Scan to register<br>{{ ev.reg_url }}</div>
-  </footer>
-</div>
-</body></html>
+  <section class="speakers"><h3>RESOURCE PERSONS</h3><div class="grid">{% for person in people %}
+    <div class="card"><div class="portrait">{% if person.photo_url %}<img src="{{ person.photo_url }}" alt="">{% else %}<div class="ph">{{ person.initials }}</div>{% endif %}</div>
+      <div class="card-text"><div class="person-name">{{ person.name }}</div><div class="designation">{{ person.designation }}</div><div class="organisation">{{ person.organisation }}</div></div></div>
+    {% endfor %}</div></section>
+  <div class="qrband">{% if qr_url %}<div class="qrbox"><img src="{{ qr_url }}" alt="Registration QR"></div>{% endif %}<div class="prompt">SCAN TO REGISTER</div><div class="url">{{ ev.display_url }}</div></div>
+  <footer class="signers">{% for signer in signers %}<div class="signer">{{ signer.name }}<div class="role">{{ signer.role }}</div></div>{% endfor %}</footer>
+</div></body></html>
