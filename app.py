@@ -288,7 +288,7 @@ def create_app(test_config=None):
             institution = dict(get_db().execute("SELECT * FROM institution WHERE id = 1").fetchone())
             institution["logo_dark_path"] = institution["logo_dark_path"] or str(logo)
             institution["logo_light_path"] = institution["logo_light_path"] or str(logo)
-            event = {"title": "Workshop on Cybersecurity", "event_type": "Workshop",
+            event = {"title": request.args.get("title", "Workshop on Cybersecurity"), "event_type": "Workshop",
                      "department": institution["department"], "start_date": "2026-03-12",
                      "end_date": "2026-03-14", "venue": "Main Auditorium"}
             participant = {"name": request.args.get("name", "Aarav Sharma"),

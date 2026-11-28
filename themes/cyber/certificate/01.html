@@ -28,20 +28,21 @@
 .inst-spacer{width:22mm}
 
 /* ---------- ZONE 2 — dynamic body ---------- */
-.body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
-      justify-content:center;align-items:center;text-align:center;padding:8mm 24mm}
+.body{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;
+      justify-content:center;text-align:center;padding:8mm 24mm}
+.stack{width:100%;min-width:249mm}
 .eyebrow{font-family:var(--display);font-size:11pt;letter-spacing:.28em;
          text-transform:uppercase;color:var(--accent)}
-.cert-title{font-family:var(--display);font-size:32pt;line-height:1.12;margin-top:3mm;
+.cert-title{width:100%;font-family:var(--display);font-size:32pt;line-height:1.12;margin:3mm auto 0;
             max-width:240mm}
 .cert-title.len-l{font-size:26pt}
 .lead{font-family:var(--body);font-size:11pt;color:var(--muted);margin-top:7mm}
-.name{font-family:var(--display);font-size:40pt;line-height:1.15;margin-top:4mm;
+.name{width:100%;font-family:var(--display);font-size:40pt;line-height:1.15;margin:4mm auto 0;
       max-width:230mm;overflow-wrap:anywhere}
 .name.len-m{font-size:33pt}
 .name.len-l{font-size:27pt}
-.copy{font-family:var(--body);font-size:11.5pt;line-height:1.6;color:var(--muted);
-      margin-top:6mm;max-width:205mm}
+.copy{width:100%;font-family:var(--body);font-size:11.5pt;line-height:1.6;color:var(--muted);
+      margin:6mm auto 0;max-width:205mm}
 
 /* ---------- ZONE 3 — signatures (locked) ---------- */
 .sig-band{flex:0 0 42mm;min-height:0;overflow:hidden;
@@ -52,11 +53,12 @@
 .sig .rule{height:.4mm;background:var(--ink);margin-bottom:2mm}
 .sig .who{font-family:var(--display);font-size:10pt}
 .sig .role{font-family:var(--body);font-size:8pt;color:var(--muted)}
-.verify{display:flex;align-items:center;gap:3mm}
-.verify img{width:20mm;height:20mm}
+.verify{display:flex;align-items:center;gap:3mm;flex:none}
+.verify img{width:20mm;height:20mm;flex:none}
 .verify .id{width:34mm;font-family:var(--body);font-size:7.5pt;color:var(--muted);
-            line-height:1.45;text-align:left}
+            line-height:1.45;text-align:left;flex:none}
 .verify .id strong{color:var(--ink)}
+.url{word-break:break-all}
 </style></head>
 <body>
 <div class="page">
@@ -72,11 +74,13 @@
   </header>
 
   <main class="body">
-    <div class="eyebrow">{{ cert.cert_label or cert.cert_type }}</div>
-    <h2 class="cert-title {{ title_class }}">{{ ev.title }}</h2>
-    <p class="lead">This is to certify that</p>
-    <div class="name {{ name_class }}">{{ p.name }}</div>
-    <p class="copy">{{ cert.body_text }}</p>
+    <div class="stack">
+      <div class="eyebrow">{{ cert.cert_label or cert.cert_type }}</div>
+      <h2 class="cert-title {{ title_class }}">{{ ev.title }}</h2>
+      <p class="lead">This is to certify that</p>
+      <div class="name {{ name_class }}">{{ p.name }}</div>
+      <p class="copy">{{ cert.body_text }}</p>
+    </div>
   </main>
 
   <footer class="sig-band">
@@ -89,7 +93,7 @@
     <div class="verify">
       {% if qr_url %}<img src="{{ qr_url }}" alt="">{% endif %}
       <div class="id">Certificate ID<br><strong>{{ cert.cert_no }}</strong><br>
-        Verify &middot; {{ cert.verify_url }}</div>
+        Verify &middot; <span class="url">{{ cert.verify_url }}</span></div>
     </div>
     <div class="sig">
       {% if inst.principal_sign_url %}<img src="{{ inst.principal_sign_url }}" alt="">{% endif %}

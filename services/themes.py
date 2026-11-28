@@ -52,7 +52,4 @@ def match_theme(title, etype, desc, registry) -> tuple[dict, int, list[str]]:
     ranked.sort(key=lambda item: (-item[1], -item[0].get("priority", 0), item[0]["id"]))
     if not ranked or ranked[0][1] == 0:
         return registry["academic"], 0, []
-    theme, score, hits = ranked[0]
-    if theme["id"] == "academic":
-        return theme, 0, []
-    return theme, score, hits
+    return ranked[0]
