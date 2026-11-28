@@ -16,10 +16,14 @@ CREATE TABLE IF NOT EXISTS institution (
   department          TEXT NOT NULL,
   logo_dark_path      TEXT,
   logo_light_path     TEXT,
+  logo_right_path     TEXT,
+  accreditation_banner_path TEXT,
   principal_name      TEXT,
   principal_sign_path TEXT,
+  principal_designation TEXT,
   hod_name            TEXT,
   hod_sign_path       TEXT,
+  hod_designation     TEXT,
   updated_at          TEXT
 );
 
@@ -42,6 +46,7 @@ CREATE TABLE IF NOT EXISTS events (
   cert_theme_id     TEXT,
   cert_template     TEXT,
   summary_text      TEXT,
+  cert_outcome      TEXT,
   created_at        TEXT DEFAULT (datetime('now')),
   updated_at        TEXT
 );

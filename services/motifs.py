@@ -105,3 +105,18 @@ MOTIFS = {
 def get(name: str, accent: str) -> str:
     """Return the motif SVG for a name; unknown names fall back to none."""
     return MOTIFS.get((name or "none").lower(), none)(accent)
+
+
+def frame(accent: str, ink: str) -> str:
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" '
+            f'viewBox="0 0 297 210"><path fill="{accent}" d="M0 0h297v3H0zM0 207h297v3H0z"/>'
+            f'<rect x="9" y="9" width="279" height="192" fill="none" stroke="{accent}" stroke-width=".5"/>'
+            f'<rect x="12" y="12" width="273" height="186" fill="none" stroke="{accent}" stroke-width=".15"/>'
+            f'<path fill="{ink}" d="M0 0h18L0 18zM297 0h-18l18 18zM0 210h18L0 192zM297 210h-18l18-18z"/></svg>')
+
+
+def rosette(accent: str) -> str:
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="16mm" height="16mm" viewBox="0 0 16 16">'
+            f'<path d="M5 10L3 16l5-3 5 3-2-6" fill="{accent}"/>'
+            f'<circle cx="8" cy="7" r="5" fill="white" stroke="{accent}" stroke-width="1"/>'
+            f'<circle cx="8" cy="7" r="3" fill="none" stroke="{accent}" stroke-width=".5"/></svg>')

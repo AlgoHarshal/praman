@@ -1,14 +1,14 @@
 """Certificate context and HTML to PDF rendering."""
 
-from datetime import date
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
 
 from services.certtext import cert_text
-from services.motifs import get as get_motif
-from services.naming import bucket, title_bucket
+from services.eventtext import date_range, duration_word, topic_from_title, type_label
+from services.motifs import frame, rosette
+from services.naming import bucket
 from services.qr import qr_png
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,54 +36,49 @@ def _image_uri(path):
     return (path if path.is_absolute() else ROOT / path).resolve().as_uri()
 
 
-def _date_range(start, end):
-    try:
-        first = date.fromisoformat(start)
-        last = date.fromisoformat(end or start)
-    except (ValueError, TypeError):
-        return start or ""
-    if first == last:
-        return first.strftime("%-d %b %Y")
-    if first.month == last.month and first.year == last.year:
-        return f"{first.day}-{last.strftime('%-d %b %Y')}"
-    return f"{first.strftime('%-d %b %Y')}-{last.strftime('%-d %b %Y')}"
+def event_row_to_ev(row, cert_outcome=None):
+    start, end = _value(row, "start_date"), _value(row, "end_date")
+    kind = _value(row, "event_type", _value(row, "type"))
+    title = _value(row, "title")
+    text, html = date_range(start, end)
+    return {"title": title, "topic": topic_from_title(title, kind), "type": kind,
+            "type_label": type_label(kind), "duration_word": duration_word(start, end),
+            "department": _value(row, "department"), "date_range": text, "date_range_html": html,
+            "start_date": start, "end_date": end, "venue": _value(row, "venue"),
+            "cert_outcome": cert_outcome if cert_outcome is not None else _value(row, "cert_outcome")}
 
 
 def build_certificate_context(event, participant, cert, theme, institution):
     tokens = theme["certificate_tokens"]
-    event_context = {
-        "title": _value(event, "title"),
-        "type": _value(event, "event_type", _value(event, "type")),
-        "department": _value(event, "department", _value(institution, "department")),
-        "date_range": _date_range(_value(event, "start_date"), _value(event, "end_date")),
-        "start_date": _value(event, "start_date"),
-        "end_date": _value(event, "end_date"),
-        "venue": _value(event, "venue"),
-    }
-    label, body = cert_text(_value(cert, "cert_type"), {
-        **event_context, "event_type": event_context["type"]
-    }, cert.get("custom") if isinstance(cert, dict) else None)
+    ev = event_row_to_ev(event)
+    name = _value(participant, "name")
+    wording = cert_text(_value(cert, "cert_type"), {**ev, "participant_name": name},
+                        institution, _value(cert, "custom", None), ev["cert_outcome"])
     verify_url = _value(cert, "verify_url")
     return {
         "t": tokens,
         "inst": {
             "college_name": _value(institution, "college_name"),
-            "affiliation": _value(institution, "affiliation"),
-            "address": _value(institution, "address"),
+            "affiliation_lines": _value(institution, "affiliation").splitlines(),
             "department": _value(institution, "department"),
             "logo_url": _image_uri(_value(institution, "logo_light_path" if tokens["logo"] == "light" else "logo_dark_path")),
-            "principal_name": _value(institution, "principal_name"),
-            "principal_sign_url": _image_uri(_value(institution, "principal_sign_path")),
+            "logo_right_url": _image_uri(_value(institution, "logo_right_path")),
+            "banner_url": _image_uri(_value(institution, "accreditation_banner_path")),
             "hod_name": _value(institution, "hod_name"),
+            "hod_designation": _value(institution, "hod_designation"),
             "hod_sign_url": _image_uri(_value(institution, "hod_sign_path")),
+            "principal_name": _value(institution, "principal_name"),
+            "principal_designation": _value(institution, "principal_designation"),
+            "principal_sign_url": _image_uri(_value(institution, "principal_sign_path")),
         },
-        "ev": event_context,
-        "p": {key: _value(participant, key) for key in ("name", "usn", "email", "department")},
+        "ev": {key: ev[key] for key in ("title", "topic", "type", "type_label", "duration_word", "department", "date_range", "date_range_html", "start_date", "end_date", "venue")},
+        "p": {"name": name},
         "cert": {"cert_no": _value(cert, "cert_no"), "cert_type": _value(cert, "cert_type"),
-                 "cert_label": label, "body_text": body, "issued_on": _value(cert, "issued_on"),
+                 "cert_label": wording.label, "body_html": wording.body_html,
+                 "salutation": wording.salutation, "issued_on": _value(cert, "issued_on"),
                  "verify_url": verify_url},
         "qr_url": Path(qr_png(verify_url)).as_uri() if verify_url else "",
-        "name_class": bucket(_value(participant, "name")),
-        "title_class": title_bucket(event_context["title"]),
-        "motif_svg": get_motif(theme["motif"], tokens["accent"]),
+        "name_class": bucket(name),
+        "frame_svg": frame(tokens["accent"], tokens["ink"]),
+        "rosette_svg": rosette(tokens["accent"]),
     }

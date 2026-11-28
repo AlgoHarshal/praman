@@ -28,13 +28,19 @@ def close_db(_error=None):
 def init_db():
     database_path = Path(current_app.config["DATABASE"])
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    if database_path.exists():
-        return
-
     schema_path = Path(current_app.root_path) / "migrations" / "schema.sql"
     connection = connect(database_path)
     try:
-        connection.executescript(schema_path.read_text(encoding="utf-8"))
+        if not database_path.exists() or not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='institution'").fetchone():
+            connection.executescript(schema_path.read_text(encoding="utf-8"))
+        for table, columns in {
+            "institution": ("logo_right_path", "accreditation_banner_path", "hod_designation", "principal_designation"),
+            "events": ("cert_outcome",),
+        }.items():
+            existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
+            for column in columns:
+                if column not in existing:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
         connection.commit()
     finally:
         connection.close()

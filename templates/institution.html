@@ -9,16 +9,20 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-grid">
       <label>College name <input name="college_name" value="{{ current['college_name'] }}" required></label>
-      <label>Affiliation <input name="affiliation" value="{{ current['affiliation'] or '' }}"></label>
+      <label>Affiliation (one line per affiliation) <textarea name="affiliation" rows="2">{{ current['affiliation'] or '' }}</textarea></label>
       <label class="full-width">Address <textarea name="address" rows="3">{{ current['address'] or '' }}</textarea></label>
-      <label class="full-width">Department <input name="department" value="{{ current['department'] }}" required></label>
+      <label class="full-width">Department (full phrase, e.g. Department of Information Science and Engineering) <input name="department" value="{{ current['department'] }}" required></label>
       <label>Principal name <input name="principal_name" value="{{ current['principal_name'] or '' }}"></label>
       <label>Head of department name <input name="hod_name" value="{{ current['hod_name'] or '' }}"></label>
+      <label>Principal designation <input name="principal_designation" value="{{ current['principal_designation'] or '' }}" placeholder="Principal, BIT"></label>
+      <label>HOD designation <input name="hod_designation" value="{{ current['hod_designation'] or '' }}" placeholder="HOD & Vice Principal, BIT"></label>
     </div>
     <div class="upload-grid">
       {% for field, label, column in [
         ('logo_dark', 'Dark logo', 'logo_dark_path'),
         ('logo_light', 'Light logo', 'logo_light_path'),
+        ('logo_right', 'Right logo', 'logo_right_path'),
+        ('accreditation_banner', 'Accreditation banner', 'accreditation_banner_path'),
         ('principal_sign', 'Principal signature', 'principal_sign_path'),
         ('hod_sign', 'HOD signature', 'hod_sign_path')
       ] %}

@@ -4,7 +4,7 @@ import secrets
 
 
 def bucket(name):
-    return "" if len(name) <= 22 else "len-m" if len(name) <= 30 else "len-l"
+    return "" if len(name) <= 22 else "len-m" if len(name) <= 32 else "len-l"
 
 
 def title_bucket(title):

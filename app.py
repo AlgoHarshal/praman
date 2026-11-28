@@ -31,6 +31,8 @@ from services.themes import load_registry
 IMAGE_FIELDS = {
     "logo_dark": ("logo_dark_path", "logos"),
     "logo_light": ("logo_light_path", "logos"),
+    "logo_right": ("logo_right_path", "logos"),
+    "accreditation_banner": ("accreditation_banner_path", "logos"),
     "principal_sign": ("principal_sign_path", "signatures"),
     "hod_sign": ("hod_sign_path", "signatures"),
 }
@@ -212,6 +214,8 @@ def create_app(test_config=None):
                         "department",
                         "principal_name",
                         "hod_name",
+                        "hod_designation",
+                        "principal_designation",
                     )
                 }
                 if not values["college_name"] or not values["department"]:
@@ -285,15 +289,24 @@ def create_app(test_config=None):
             draw.ellipse((25, 25, 215, 215), fill="#5980A6")
             draw.text((83, 105), "BIT", fill="white")
             image.save(logo)
+            banner = Path(directory) / "accreditation.png"
+            banner_image = Image.new("RGB", (1000, 90), "white")
+            banner_draw = ImageDraw.Draw(banner_image)
+            banner_draw.rectangle((2, 2, 998, 88), outline="#5980A6", width=3)
+            banner_draw.text((315, 35), "ACCREDITED INSTITUTION", fill="#1D1F20")
+            banner_image.save(banner)
             institution = dict(get_db().execute("SELECT * FROM institution WHERE id = 1").fetchone())
             institution["logo_dark_path"] = institution["logo_dark_path"] or str(logo)
             institution["logo_light_path"] = institution["logo_light_path"] or str(logo)
-            event = {"title": request.args.get("title", "Workshop on Cybersecurity"), "event_type": "Workshop",
-                     "department": institution["department"], "start_date": "2026-03-12",
-                     "end_date": "2026-03-14", "venue": "Main Auditorium"}
-            participant = {"name": request.args.get("name", "Aarav Sharma"),
+            institution["accreditation_banner_path"] = institution["accreditation_banner_path"] or str(banner)
+            event = {"title": request.args.get("title", "Cloud Computing and Security"),
+                     "event_type": request.args.get("type", "workshop"),
+                     "department": institution["department"], "start_date": request.args.get("start", "2026-09-28"),
+                     "end_date": request.args.get("end", "2026-09-30"), "venue": "Main Auditorium",
+                     "cert_outcome": request.args.get("outcome", "The workshop contributed to outcome-based learning by enhancing awareness of cloud computing concepts and AWS-based application development.")}
+            participant = {"name": request.args.get("name", "Ananya R Sharma"),
                            "usn": "1BI23IS001", "email": "", "department": event["department"]}
-            cert = {"cert_no": "PRM-DEV-0001", "cert_type": "participation",
+            cert = {"cert_no": "PRM-DEV-0001", "cert_type": request.args.get("ctype", "participation"),
                     "issued_on": "2026-03-14", "verify_url": app.config["BASE_URL"] + "/verify/dev"}
             context = build_certificate_context(event, participant, cert, theme, institution)
             try:
