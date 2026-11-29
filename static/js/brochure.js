@@ -30,7 +30,7 @@ document.querySelector('#next-step').onclick=async()=>{try{let body;
  if(step===1)body=Object.fromEntries(['title','event_type','department','venue','start_date','end_date'].map(k=>[k,value(k)]));
  if(step===2)body={description:value('description'),cert_outcome:value('cert_outcome'),sessions:readRows('#schedule-rows .repeat-row',['day_no','date','time_range','title'])};
  if(step===3){body=new FormData();body.append('payload',JSON.stringify({people:readRows('#people-rows .repeat-row',['name','designation','organisation','role']).map((p,i)=>({...p,id:document.querySelectorAll('#people-rows .repeat-row')[i].dataset.id}))}));document.querySelectorAll('#people-rows .repeat-row').forEach((box,i)=>{const file=box.querySelector('[name="photo"]').files[0];if(file)body.append(`photo_${i}`,file)})}
- if(step===4)body={theme_id:selectedTheme,reg_url:value('reg_url'),brochure_template:'01'};
+ if(step===4)body={theme_id:selectedTheme,reg_url:value('reg_url'),brochure_template:document.querySelector('[name="brochure_template"]:checked').value};
  if(step===5)body={};
  const result=await api('POST',`/brochure/${id}/step/${step}`,body);if(step===1||step===2)await updateRecommendation();show(result.next_step)}catch(e){error.textContent=Object.values(e.data?.errors||{}).join(' ')||e.message}};
 document.querySelector('#generate-pdf').onclick=async()=>{try{const blob=await api('POST',`/brochure/${id}/step/6`,{});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`brochure_${id}.pdf`;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){error.textContent=e.message}};

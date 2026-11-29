@@ -142,10 +142,11 @@ def save_step(event_id, step):
         theme_id = data.get("theme_id") or event["theme_id"]
         if theme_id not in load_registry():
             return jsonify({"errors": {"theme_id": "Unknown theme."}}), 422
-        if data.get("brochure_template", "01") != "01":
-            return jsonify({"errors": {"brochure_template": "Template 02 is available in Milestone 6."}}), 422
-        conn.execute("UPDATE events SET theme_id=?,theme_matched_on=?,reg_url=?,brochure_template='01',updated_at=datetime('now') WHERE id=?",
-                     (theme_id, json.dumps(["overridden"]) if theme_id != event["theme_id"] else event["theme_matched_on"], data.get("reg_url", ""), event_id))
+        template = data.get("brochure_template", "01")
+        if template not in ("01", "02"):
+            return jsonify({"errors": {"brochure_template": "Choose template 01 or 02."}}), 422
+        conn.execute("UPDATE events SET theme_id=?,theme_matched_on=?,reg_url=?,brochure_template=?,updated_at=datetime('now') WHERE id=?",
+                     (theme_id, json.dumps(["overridden"]) if theme_id != event["theme_id"] else event["theme_matched_on"], data.get("reg_url", ""), template, event_id))
     elif step == 5:
         pass
     elif step == 6:
@@ -159,14 +160,14 @@ def save_step(event_id, step):
 @brochure_api.get("/brochure/<int:event_id>/preview")
 def preview(event_id):
     event, theme, context = _resources(event_id)
-    html = ENV.get_template(f"themes/{theme['id']}/brochure/01.html").render(**context)
+    html = ENV.get_template(f"themes/{theme['id']}/brochure/{event['brochure_template'] or '01'}.html").render(**context)
     return Response(html, mimetype="text/html")
 
 
 @brochure_api.post("/brochure/<int:event_id>/generate")
 def generate(event_id):
     event, theme, context = _resources(event_id)
-    pdf = render_document(f"themes/{theme['id']}/brochure/01.html", context, Path(current_app.root_path).as_uri() + "/")
+    pdf = render_document(f"themes/{theme['id']}/brochure/{event['brochure_template'] or '01'}.html", context, Path(current_app.root_path).as_uri() + "/")
     cache = Path(current_app.config["DATABASE"]).parent / "cache"
     cache.mkdir(parents=True, exist_ok=True)
     (cache / f"brochure_{event_id}.pdf").write_bytes(pdf)

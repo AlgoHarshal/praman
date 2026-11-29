@@ -88,6 +88,8 @@ select{width:100%;padding:10px;border:1px solid var(--hairline);background:white
 .template-choices{display:flex;gap:16px}.template-card{padding:10px;border:1px solid var(--hairline)}
 .template-thumb{display:block;width:66px;height:94px;padding:8px;border:1px solid var(--accent);background:white}
 .template-thumb i{display:block;height:15px;margin-bottom:8px;background:var(--page)}.template-thumb i:first-child{height:24px;background:#dbe6f0}.muted-thumb{opacity:.45}
+.template-thumb.split i:nth-child(2){width:52%;float:left;height:42px}.template-thumb.split i:nth-child(3){width:35%;float:right;height:42px}
+.template-thumb.classic i:first-child{height:12px}.template-thumb.classic i:nth-child(2){height:28px;border-bottom:2px solid var(--accent)}
 .preview-viewport{height:540px;overflow:auto;border:1px solid var(--hairline);background:#dedede}
 .preview-viewport iframe{width:1123px;height:1588px;border:0;transform:scale(.35);transform-origin:top left;background:white}
 #wizard-error,#event-error{color:#9c2828}

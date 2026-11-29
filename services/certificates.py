@@ -102,8 +102,8 @@ def save_design(event_id):
         return jsonify({"error": LOCK_MESSAGE}), 409
     data = request.get_json(silent=True) or {}
     theme_id, template = data.get("theme_id"), data.get("template")
-    if theme_id not in load_registry() or template != "01":
-        return jsonify({"errors": {"design": "Choose a listed theme and template 01."}}), 422
+    if theme_id not in load_registry() or template not in ("01", "02"):
+        return jsonify({"errors": {"design": "Choose a listed theme and template 01 or 02."}}), 422
     conn.execute("UPDATE events SET cert_theme_id=?,cert_template=?,updated_at=datetime('now') WHERE id=?", (theme_id, template, event_id))
     conn.commit()
     return jsonify({"theme_id": theme_id, "template": template})

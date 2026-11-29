@@ -9,7 +9,7 @@
       <h2>Design and wording</h2>
       <p id="lock-note" class="notice" hidden>Certificates have already been issued for this event; the design and wording are locked.</p>
       <label>Certificate theme<select id="cert-theme">{% for theme in themes %}<option value="{{ theme.id }}">{{ theme.name }}</option>{% endfor %}</select></label>
-      <div class="template-choices"><div class="template-card"><span class="template-thumb"><i></i><i></i><i></i></span>01 · Selected</div><div class="template-card muted-thumb"><span class="template-thumb"><i></i><i></i><i></i></span>02 · Coming soon</div></div>
+      <div class="template-choices"><label class="template-card"><span class="template-thumb"><i></i><i></i><i></i></span><input type="radio" name="cert-template" value="01" checked> 01 · Original</label><label class="template-card"><span class="template-thumb classic"><i></i><i></i><i></i></span><input type="radio" name="cert-template" value="02"> 02 · Classic</label></div>
       <label>Certificate outcome sentence<textarea id="cert-outcome" maxlength="280" rows="5"></textarea></label><small id="outcome-count">0 / 280</small>
     </section>
     <section class="card">

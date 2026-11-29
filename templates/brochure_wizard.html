@@ -24,7 +24,7 @@
       <div id="recommended-theme" class="theme-card"></div><button type="button" id="change-theme">Change theme</button>
       <div id="theme-grid" class="theme-grid" hidden>{% for theme in themes %}<button type="button" data-theme="{{ theme.id }}">{{ theme.name }}</button>{% endfor %}</div>
       <label>Registration URL<input name="reg_url" type="url" value="{{ event.reg_url or '' }}"></label>
-      <h3>Brochure template</h3><div class="template-choices"><label class="template-card"><span class="template-thumb"><i></i><i></i><i></i></span><input type="radio" name="brochure_template" value="01" checked> 01</label><label class="template-card"><span class="template-thumb muted-thumb"><i></i><i></i><i></i></span><input type="radio" name="brochure_template" value="02" disabled> 02 (Milestone 6)</label></div>
+      <h3>Brochure template</h3><div class="template-choices"><label class="template-card"><span class="template-thumb"><i></i><i></i><i></i></span><input type="radio" name="brochure_template" value="01" {% if (event.brochure_template or '01') == '01' %}checked{% endif %}> 01 · Original</label><label class="template-card"><span class="template-thumb split"><i></i><i></i><i></i></span><input type="radio" name="brochure_template" value="02" {% if event.brochure_template == '02' %}checked{% endif %}> 02 · Split</label></div>
     </section>
     <section data-step="5" hidden><h2>5 Preview</h2><button type="button" id="refresh-preview">Regenerate preview</button><div class="preview-viewport"><iframe id="brochure-preview" title="Brochure preview"></iframe></div></section>
     <section data-step="6" hidden><h2>6 Generate</h2><p>Ready to publish the brochure.</p><button type="button" id="generate-pdf">Generate brochure PDF</button></section>
