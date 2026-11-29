@@ -28,6 +28,7 @@ from services.render import build_certificate_context, render_document
 from services.themes import load_registry
 from services.events import events_api
 from services.brochure import brochure_api
+from services.certificates import certificates_api
 
 
 IMAGE_FIELDS = {
@@ -76,6 +77,7 @@ def create_app(test_config=None):
     app.teardown_appcontext(close_db)
     app.register_blueprint(events_api)
     app.register_blueprint(brochure_api)
+    app.register_blueprint(certificates_api)
 
     with app.app_context():
         init_db()
@@ -94,7 +96,7 @@ def create_app(test_config=None):
 
     @app.before_request
     def require_api_login():
-        if request.path.startswith(("/api/", "/events/", "/brochure/")) and "user_id" not in session:
+        if request.path.startswith(("/api/", "/events/", "/brochure/", "/certificates/", "/jobs/")) and "user_id" not in session:
             if request.path.startswith("/api/"):
                 return {"error": "Login required."}, 401
             return redirect(url_for("login"))
@@ -279,7 +281,10 @@ def create_app(test_config=None):
     @app.get("/certificates")
     @login_required
     def certificates():
-        return render_template("certificates.html", active_tab="certificates")
+        return render_template("certificates.html", active_tab="certificates",
+                               events=get_db().execute("SELECT id,title FROM events ORDER BY start_date DESC,id DESC").fetchall(),
+                               selected_event=request.args.get("event", type=int), themes=list(load_registry().values()),
+                               local_base_url=any(host in app.config["BASE_URL"] for host in ("localhost", "127.0.0.1")))
 
     @app.get("/history")
     @login_required

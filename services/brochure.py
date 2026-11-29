@@ -88,6 +88,10 @@ def save_step(event_id, step):
                      (fields["title"], fields["event_type"], fields["department"], fields["venue"], fields["start_date"], fields["end_date"],
                       rec["theme_id"], rec["score"], json.dumps(rec["hits"]), event_id))
     elif step == 2:
+        if str(data.get("cert_outcome", "")) != (event["cert_outcome"] or "") and conn.execute(
+            "SELECT 1 FROM certificates WHERE event_id=? LIMIT 1", (event_id,)
+        ).fetchone():
+            return jsonify({"error": "Certificates have already been issued for this event; the design and wording are locked."}), 409
         days = data.get("sessions", [])
         if not isinstance(days, list) or len(days) > 5:
             return jsonify({"errors": {"sessions": "Maximum 5 schedule rows."}}), 422

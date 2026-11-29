@@ -36,11 +36,13 @@ def init_db():
         for table, columns in {
             "institution": ("logo_right_path", "accreditation_banner_path", "hod_designation", "principal_designation", "chairman_name"),
             "events": ("cert_outcome",),
+            "certificates": ("cert_custom",),
         }.items():
             existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
             for column in columns:
                 if column not in existing:
                     connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
+        connection.execute("UPDATE participants SET usn='' WHERE usn IS NULL")
         connection.commit()
     finally:
         connection.close()

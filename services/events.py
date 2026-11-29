@@ -8,7 +8,7 @@ from datetime import date
 from flask import Blueprint, jsonify, request
 
 from services.db import get_db
-from services.eventtext import date_range
+from services.eventtext import date_range, topic_from_title
 from services.themes import load_registry, match_theme
 
 events_api = Blueprint("events_api", __name__)
@@ -41,8 +41,9 @@ def recommendation(data):
 
 
 def unique_code(conn, title, year):
-    stem = re.sub(r"[^A-Z0-9]", "", title.upper())[:5] or "EVENT"
-    base = (stem + year[-2:])[:8]
+    words = re.findall(r"[A-Za-z0-9]+", title)[:2]
+    stem = "".join(words).upper()[:6] or "EVENT"
+    base = stem + year[-2:]
     existing = {row[0] for row in conn.execute("SELECT code FROM events WHERE code = ? OR code LIKE ?", (base, base[:-1] + "%"))}
     if base not in existing:
         return base
@@ -85,7 +86,7 @@ def events_collection():
     if errors:
         return jsonify({"errors": errors}), 422
     rec = recommendation(data)
-    code = unique_code(conn, data["title"], data["start_date"][:4])
+    code = unique_code(conn, topic_from_title(data["title"], data["event_type"]), data["start_date"][:4])
     cols = (*FIELDS, "code", "status", "theme_id", "theme_score", "theme_matched_on", "brochure_template")
     vals = (*[data[key] for key in FIELDS], code, "draft", rec["theme_id"], rec["score"], json.dumps(rec["hits"]), "01")
     cursor = conn.execute(f"INSERT INTO events ({','.join(cols)}) VALUES ({','.join('?' for _ in cols)})", vals)
@@ -104,6 +105,10 @@ def event_mutation(event_id):
         conn.commit()
         return jsonify({"deleted": True})
     data, errors = validate(request.get_json(silent=True) or {}, row)
+    if data["cert_outcome"] != (row["cert_outcome"] or "") and conn.execute(
+        "SELECT 1 FROM certificates WHERE event_id=? LIMIT 1", (event_id,)
+    ).fetchone():
+        return jsonify({"error": "Certificates have already been issued for this event; the design and wording are locked."}), 409
     if errors:
         return jsonify({"errors": errors}), 422
     rec = recommendation(data)

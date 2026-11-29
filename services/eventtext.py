@@ -74,6 +74,15 @@ def short_date(iso):
         return ""
 
 
+def full_date(iso):
+    """Display an ISO date without a leading zero or an ordinal suffix."""
+    try:
+        value = date.fromisoformat(iso)
+        return f"{value.day} {value:%B %Y}"
+    except (ValueError, TypeError):
+        return str(iso or "")
+
+
 def first_time(sessions):
     def field(row, key, default=None):
         try:

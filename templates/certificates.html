@@ -1,3 +1,32 @@
 {% extends "base.html" %}
 {% block title %}Certificates · PRAMAN{% endblock %}
-{% block content %}<h1>Certificates</h1><p>Select an event to begin.</p>{% endblock %}
+{% block content %}
+<h1>Certificates</h1>
+<label>Event<select id="event-select"><option value="">Select an event</option>{% for event in events %}<option value="{{ event.id }}" {% if event.id == selected_event %}selected{% endif %}>{{ event.title }}</option>{% endfor %}</select></label>
+<div id="certificate-workspace" {% if not selected_event %}hidden{% endif %} data-event="{{ selected_event or '' }}">
+  <div class="certificate-layout">
+    <section class="card">
+      <h2>Design and wording</h2>
+      <p id="lock-note" class="notice" hidden>Certificates have already been issued for this event; the design and wording are locked.</p>
+      <label>Certificate theme<select id="cert-theme">{% for theme in themes %}<option value="{{ theme.id }}">{{ theme.name }}</option>{% endfor %}</select></label>
+      <div class="template-choices"><div class="template-card"><span class="template-thumb"><i></i><i></i><i></i></span>01 · Selected</div><div class="template-card muted-thumb"><span class="template-thumb"><i></i><i></i><i></i></span>02 · Coming soon</div></div>
+      <label>Certificate outcome sentence<textarea id="cert-outcome" maxlength="280" rows="5"></textarea></label><small id="outcome-count">0 / 280</small>
+    </section>
+    <section class="card">
+      <h2>Participants</h2>
+      {% if local_base_url %}<p class="error">Certificates issued now carry a verification link that only works on this computer. Set BASE_URL to a reachable address first.</p>{% endif %}
+      <div class="certificate-actions"><button type="button" id="import-open">Import participants</button><button type="button" id="add-open">Add participant</button><button type="button" id="import-people">Add from brochure people</button></div>
+      <div class="certificate-table-scroll"><table class="certificate-table"><thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all"></th><th>Name</th><th>USN</th><th>Email</th><th>Certificate type</th><th class="cert-no-column">Actions / Certificate no</th></tr></thead><tbody id="participant-rows"></tbody></table></div>
+      <details><summary>Custom certificate wording</summary><label>Custom label<input id="custom-label" maxlength="100"></label><label>Custom body<textarea id="custom-body" rows="3" maxlength="500"></textarea></label></details>
+      <div class="certificate-actions"><button type="button" id="generate-selected">Generate selected</button><button type="button" id="generate-all">Generate all</button></div>
+      <div id="job-panel" hidden><progress id="job-progress" max="1" value="0"></progress><p id="job-result"></p></div>
+      <div class="certificate-actions"><a id="batch-download" hidden>Download this batch</a><a id="all-issued-download" hidden>Download all issued (0)</a></div>
+    </section>
+  </div>
+  <section class="card"><h2>Issued certificates</h2><div class="certificate-table-scroll"><table class="certificate-table"><thead><tr><th class="cert-no-column">Certificate no</th><th>Participant</th><th>Type</th><th>Issued date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="issued-rows"></tbody></table></div></section>
+</div>
+<p id="certificate-error" role="alert"></p>
+<dialog id="add-dialog"><h2>Add participant</h2><form id="add-form"><label>Name<input name="name" required></label><label>USN<input name="usn"></label><label>Email<input name="email" type="email"></label><label>Department<input name="department"></label><div class="dialog-actions"><button type="button" class="close-dialog">Cancel</button><button type="submit">Add</button></div></form></dialog>
+<dialog id="import-dialog"><h2>Import participants</h2><form id="import-form"><label>Kind<select name="kind"><option value="csv">CSV</option><option value="excel">Excel</option><option value="pdf">PDF table</option><option value="gform">Google Form CSV</option></select></label><label>File<input name="file" type="file" required></label><button type="submit">Preview import</button></form><div id="import-preview" hidden><h3>Column mapping</h3><div id="import-mapping" class="form-grid"></div><p id="import-summary"></p><div class="import-scroll"><table class="certificate-table"><thead><tr><th>Row</th><th>Name</th><th>USN</th><th>Status</th></tr></thead><tbody id="import-rows"></tbody></table></div><button type="button" id="import-confirm">Confirm import</button></div><button type="button" class="close-dialog">Close</button></dialog>
+<script type="module" src="{{ url_for('static', filename='js/certificates.js') }}"></script>
+{% endblock %}
