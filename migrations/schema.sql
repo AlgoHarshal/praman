@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS certificates (
   id             INTEGER PRIMARY KEY,
   event_id       INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   participant_id INTEGER REFERENCES participants(id) ON DELETE SET NULL,
+  recipient_name TEXT,
   cert_no        TEXT NOT NULL UNIQUE,
   cert_type      TEXT NOT NULL,
   cert_label     TEXT,

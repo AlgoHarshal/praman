@@ -58,9 +58,10 @@ def _render(event, participant, cert, institution, base_url):
     if theme is None:
         raise ValueError("Certificate theme no longer exists.")
     item = dict(cert)
+    recipient_name = item.get("recipient_name") or (participant["name"] if participant is not None else "(removed)")
     item["custom"] = json.loads(item.get("cert_custom") or "null")
     item["verify_url"] = base_url.rstrip("/") + "/verify/" + item["verify_token"]
-    context = build_certificate_context(event, participant, item, theme, institution)
+    context = build_certificate_context(event, {"name": recipient_name}, item, theme, institution)
     try:
         qr = context.get("qr_url", "")
         if qr.startswith("file://"):
@@ -252,10 +253,11 @@ def _run_job(job_id, event_id, participant_ids, names, types, custom, config):
                 number = next_cert_no(conn, event["code"])
                 token = secrets.token_urlsafe(9)
                 issued_on = date.today().isoformat()
-                label = cert_text(kind, {**event_row_to_ev(event), "participant_name": participant["name"]}, institution, custom, event["cert_outcome"]).label
+                issued_name = normalise({"name": participant["name"]})["name"]
+                label = cert_text(kind, {**event_row_to_ev(event), "participant_name": issued_name}, institution, custom, event["cert_outcome"]).label
                 cert_custom = json.dumps(custom) if kind == "custom" else None
-                cursor = conn.execute("INSERT INTO certificates(event_id,participant_id,cert_no,cert_type,cert_label,cert_custom,theme_id,template,issued_on,verify_token) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                                      (event_id, participant_id, number, kind, label, cert_custom, _cert_theme(event)["id"], _template(event), issued_on, token))
+                cursor = conn.execute("INSERT INTO certificates(event_id,participant_id,recipient_name,cert_no,cert_type,cert_label,cert_custom,theme_id,template,issued_on,verify_token) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                                      (event_id, participant_id, issued_name, number, kind, label, cert_custom, _cert_theme(event)["id"], _template(event), issued_on, token))
                 cert = dict(conn.execute("SELECT * FROM certificates WHERE id=?", (cursor.lastrowid,)).fetchone())
                 document = _render(event, participant, cert, institution, config["BASE_URL"])
                 conn.execute("UPDATE events SET cert_theme_id=COALESCE(cert_theme_id,?),cert_template=COALESCE(cert_template,'01') WHERE id=?",
@@ -344,8 +346,7 @@ def download_batch(event_id):
         documents = []
         for cert in rows:
             participant = conn.execute("SELECT * FROM participants WHERE id=?", (cert["participant_id"],)).fetchone()
-            if participant is not None:
-                documents.append(_render(event, participant, cert, institution, current_app.config["BASE_URL"]))
+            documents.append(_render(event, participant, cert, institution, current_app.config["BASE_URL"]))
         if not documents: abort(404)
         return Response(_pdf(documents), mimetype="application/pdf", headers={
             "Content-Disposition": f'attachment; filename="certificates_{event_id}_all.pdf"'})
@@ -357,7 +358,7 @@ def download_batch(event_id):
         docs = []
         for cert in rows:
             participant = conn.execute("SELECT * FROM participants WHERE id=?", (cert["participant_id"],)).fetchone()
-            if participant is not None: docs.append(_render(event, participant, cert, institution, current_app.config["BASE_URL"]))
+            docs.append(_render(event, participant, cert, institution, current_app.config["BASE_URL"]))
         if not docs: abort(404)
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_bytes(_pdf(docs))
@@ -371,7 +372,6 @@ def single_pdf(cert_id):
     if cert is None: abort(404)
     event = _event(conn, cert["event_id"])
     participant = conn.execute("SELECT * FROM participants WHERE id=?", (cert["participant_id"],)).fetchone()
-    if participant is None: abort(404)
     institution = conn.execute("SELECT * FROM institution WHERE id=1").fetchone()
     return Response(_pdf([_render(event, participant, cert, institution, current_app.config["BASE_URL"])]), mimetype="application/pdf")
 

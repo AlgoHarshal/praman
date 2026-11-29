@@ -13,5 +13,5 @@
   <a class="{% if active_tab == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
   <a class="{% if active_tab == 'brochure' %}active{% endif %}" href="{{ url_for('brochure') }}">Brochure</a>
   <a class="{% if active_tab == 'certificates' %}active{% endif %}" href="{{ url_for('certificates') }}">Certificates</a>
-  <a class="{% if active_tab == 'history' %}active{% endif %}" href="{{ url_for('history') }}">History</a>
+  <a class="{% if active_tab == 'history' %}active{% endif %}" href="{{ url_for('history.history_list') }}">History</a>
 </nav>

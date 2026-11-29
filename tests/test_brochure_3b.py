@@ -57,7 +57,7 @@ def test_signers_order_and_omission():
 
 
 def test_four_422_limits(tmp_path):
-    app = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE": str(tmp_path / "events.db")})
+    app = create_app({"TESTING": True, "SECRET_KEY": "test", "ADMIN_PASS": "change-me", "DATABASE": str(tmp_path / "events.db")})
     client = app.test_client()
     token = re.search(rb'name="csrf_token" value="([^"]+)', client.get("/login").data).group(1).decode()
     client.post("/login", data={"username": "admin", "password": "change-me", "csrf_token": token})

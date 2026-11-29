@@ -1,0 +1,10 @@
+{% extends "history_base.html" %}
+{% block content %}
+<p><a href="{{ url_for('history.history_list') }}">← History</a></p>
+<h1>{{ display.topic }}</h1>
+<section class="card"><dl class="history-details"><div><dt>Dates</dt><dd>{{ display.date_range }}</dd></div><div><dt>Venue</dt><dd>{{ event.venue }}</dd></div><div><dt>Type</dt><dd>{{ display.type_label }}</dd></div><div><dt>Participants</dt><dd>{{ participant_count }}</dd></div><div><dt>Certificates issued</dt><dd>{{ certificate_count }}</dd></div></dl></section>
+<section class="card"><h2>Summary</h2>{% if event.summary_text and event.summary_text.strip() %}<p class="summary-text">{{ event.summary_text }}</p>{% else %}<p class="muted">Summary: NA</p>{% endif %}<label>Edit summary<textarea id="history-summary" maxlength="5000" rows="7">{{ event.summary_text or '' }}</textarea></label><small id="summary-count"></small><button type="button" id="save-summary">Save summary</button></section>
+<section class="card"><h2>Attachments</h2><ul>{% for attachment in attachments %}<li><a href="{{ url_for('history.download_attachment', event_id=event.id, attachment_id=attachment.id) }}">{{ attachment.filename }}</a> <span class="muted">({{ attachment.kind|upper }})</span> <button type="button" class="delete-attachment" data-id="{{ attachment.id }}">Delete</button></li>{% else %}<li class="muted">No attachments.</li>{% endfor %}</ul><form id="attachment-form"><label>Attach TXT or PDF, up to 5 MB<input type="file" name="file" accept=".txt,.pdf" required></label><button type="submit">Upload attachment</button></form></section>
+<p id="history-message" role="status"></p>
+<script>window.historyEventId={{ event.id|tojson }};</script><script type="module" src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

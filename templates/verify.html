@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Certificate verification · PRAMAN</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px 16px;background:#f2f4f7;color:#1d2733;font:18px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .card{max-width:520px;margin:0 auto;padding:24px;background:#fff;border:1px solid #dce2e8;border-radius:12px;box-shadow:0 4px 18px #192c3b12}
+    header{text-align:center;border-bottom:1px solid #dce2e8;padding-bottom:20px;margin-bottom:24px}
+    header img{display:block;max-width:88px;max-height:88px;object-fit:contain;margin:0 auto 12px}
+    header h1{font-size:1.2em;line-height:1.25;margin:0 0 8px}
+    header p{font-size:.85em;margin:0;color:#526173}
+    h2{font-size:1.15em;margin:0 0 18px}
+    .chip{display:inline-block;padding:6px 12px;border-radius:100px;font-size:.82em;font-weight:800;letter-spacing:.05em}
+    .valid{background:#d8f3e3;color:#096b39}.revoked{background:#fce1e1;color:#a22222}
+    dl{margin:18px 0 0}dt{font-size:.78em;color:#526173;margin-top:14px}dd{margin:2px 0 0;overflow-wrap:anywhere}
+    .warning{color:#a22222;font-weight:600}.unknown{margin:0}
+    label{display:block;margin:16px 0 6px;font-weight:600}input{display:block;width:100%;padding:11px;border:1px solid #adb8c4;border-radius:6px;font:inherit}
+    button{margin-top:20px;padding:11px 16px;border:0;border-radius:6px;background:#155d8c;color:#fff;font:inherit;cursor:pointer}
+    footer{border-top:1px solid #dce2e8;margin-top:24px;padding-top:16px;font-size:.85em}
+    @media(max-width:520px){body{padding:12px}.card{padding:20px}}
+  </style>
+</head>
+<body><main class="card">
+  <header>
+    {% if logo_url %}<img src="{{ logo_url }}" alt="Institution logo">{% endif %}
+    {% if institution_profile %}<h1>{{ institution_profile.college_name }}</h1><p>{{ institution_profile.department }}</p>{% endif %}
+  </header>
+  {% if mode == 'form' %}
+    <h2>Verify a certificate</h2>
+    <form method="post" action="{{ url_for('verification.verify_form') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="cert-no">Certificate ID</label><input id="cert-no" name="cert_no" required autocomplete="off">
+      <label for="recipient-name">Recipient's full name</label><input id="recipient-name" name="name" required autocomplete="name">
+      <button type="submit">Verify certificate</button>
+    </form>
+  {% elif mode == 'unknown' %}
+    <p class="unknown">No certificate matches this ID.</p>
+  {% else %}
+    <span class="chip {{ mode }}">{{ mode|upper }}</span>
+    <dl>
+      <dt>Certificate ID</dt><dd>{{ details.cert_no }}</dd>
+      <dt>Recipient</dt><dd>{{ details.recipient }}</dd>
+      <dt>Event</dt><dd>{{ details.event }}</dd>
+      <dt>Event date</dt><dd>{{ details.event_date }}</dd>
+      <dt>Certificate type</dt><dd>{{ details.cert_label }}</dd>
+      <dt>Issued on</dt><dd>{{ details.issued_on }}</dd>
+    </dl>
+    {% if mode == 'revoked' %}<p class="warning">This certificate has been revoked and is no longer valid.</p>{% endif %}
+  {% endif %}
+  {% if mode != 'form' %}<footer><a href="{{ url_for('verification.verify_form') }}">Verify another certificate</a></footer>{% endif %}
+</main></body></html>

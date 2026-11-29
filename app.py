@@ -4,8 +4,12 @@ import logging
 import os
 import secrets
 import uuid
+import math
+import time
+from collections import deque
 from functools import wraps
 from pathlib import Path
+from threading import Lock
 from urllib.parse import urlparse
 
 from flask import (
@@ -30,6 +34,8 @@ from services.themes import load_registry
 from services.events import events_api
 from services.brochure import brochure_api
 from services.certificates import certificates_api
+from services.verification import verification_api
+from services.history import history_api
 
 
 IMAGE_FIELDS = {
@@ -78,6 +84,8 @@ def create_app(test_config=None):
     app.register_blueprint(events_api)
     app.register_blueprint(brochure_api)
     app.register_blueprint(certificates_api)
+    app.register_blueprint(verification_api)
+    app.register_blueprint(history_api)
 
     with app.app_context():
         init_db()
@@ -116,12 +124,44 @@ def create_app(test_config=None):
             or path.startswith("/verify")
             or (path.startswith("/static/") and request.method in {"GET", "HEAD"})
         )
-        if allowed and path.startswith("/verify"):
+        if allowed and path.startswith("/verify") and path != "/verify":
             request.environ["praman.public_verify"] = True
         return None if allowed else Response("Not found", status=404, mimetype="text/plain")
 
+    verify_requests = {}
+    verify_lock = Lock()
+
+    @app.before_request
+    def limit_verification_requests():
+        if not request.path.startswith("/verify"):
+            return None
+        now = time.monotonic()
+        address = request.remote_addr or "unknown"
+        with verify_lock:
+            timestamps = verify_requests.setdefault(address, deque())
+            while timestamps and now - timestamps[0] >= 60:
+                timestamps.popleft()
+            limit = app.config["VERIFY_RATE_LIMIT"]
+            if len(timestamps) >= limit:
+                retry = max(1, math.ceil(60 - (now - timestamps[0]))) if timestamps else 60
+                return Response("Too many verification requests.", status=429, mimetype="text/plain",
+                                headers={"Retry-After": str(retry)})
+            timestamps.append(now)
+        return None
+
+    @app.after_request
+    def secure_verification_responses(response):
+        if request.path.startswith("/verify"):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
     @app.before_request
     def require_api_login():
+        if request.path.startswith("/verify"):
+            return None
         if request.path.startswith(("/api/", "/events/", "/brochure/", "/certificates/", "/jobs/")) and "user_id" not in session:
             if request.path.startswith("/api/"):
                 return {"error": "Login required."}, 401
@@ -317,11 +357,6 @@ def create_app(test_config=None):
                                events=get_db().execute("SELECT id,title FROM events ORDER BY start_date DESC,id DESC").fetchall(),
                                selected_event=request.args.get("event", type=int), themes=list(load_registry().values()),
                                local_base_url=any(host in app.config["BASE_URL"] for host in ("localhost", "127.0.0.1")))
-
-    @app.get("/history")
-    @login_required
-    def history():
-        return render_template("history.html", active_tab="history")
 
     @app.get("/dev/cert")
     def dev_certificate():

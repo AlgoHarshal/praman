@@ -1,3 +1,15 @@
-{% extends "base.html" %}
-{% block title %}History · PRAMAN{% endblock %}
-{% block content %}<h1>History</h1><p>No events recorded yet.</p>{% endblock %}
+{% extends "history_base.html" %}
+{% block content %}
+<h1>History</h1>
+<form method="get" class="card history-filters">
+  <label>Search title, description or code<input type="search" name="q" value="{{ filters.q }}"></label>
+  <label>Year<select name="year"><option value="">All years</option>{% for year in years %}<option value="{{ year }}" {% if filters.year == year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+  <label>Type<select name="type"><option value="">All types</option>{% for kind in types %}<option value="{{ kind }}" {% if filters.type == kind %}selected{% endif %}>{{ kind|title }}</option>{% endfor %}</select></label>
+  <label>Show<select name="show"><option value="past" {% if filters.show == 'past' %}selected{% endif %}>Past events</option><option value="all" {% if filters.show == 'all' %}selected{% endif %}>All events</option></select></label>
+  <button type="submit">Apply filters</button>
+  <a href="{{ url_for('history.export_history', q=filters.q, year=filters.year, type=filters.type, show=filters.show) }}">Export CSV</a>
+</form>
+<div class="card history-scroll"><table class="certificate-table"><thead><tr><th>Topic</th><th>Dates</th><th>Type</th><th>Participants</th><th>Certificates issued</th><th>Summary</th></tr></thead><tbody>
+{% for event in events %}<tr><td><a href="{{ url_for('history.history_detail', event_id=event.id) }}">{{ event.display.topic }}</a></td><td>{{ event.display.date_range }}</td><td>{{ event.display.type_label }}</td><td>{{ event.participant_count }}</td><td>{{ event.certificate_count }}</td><td>{% if event.has_summary %}Yes{% else %}<span class="muted">NA</span>{% endif %}</td></tr>{% else %}<tr><td colspan="6" class="muted">No matching events.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

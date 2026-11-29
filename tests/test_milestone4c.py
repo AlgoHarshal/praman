@@ -25,7 +25,8 @@ def temporary_app(tmp_path, **overrides):
               "BASE_URL": "http://localhost:5000"}
     config.update(overrides)
     application = create_app(config)
-    application.add_url_rule("/verify/<token>", "dummy_verify", lambda token: f"verified {token}", methods=["GET", "POST", "HEAD"])
+    application.view_functions["verification.verify_token"] = lambda token: f"verified {token}"
+    application.add_url_rule("/verify/<token>", "dummy_verify_post", lambda token: f"verified {token}", methods=["POST"])
     return application
 
 
