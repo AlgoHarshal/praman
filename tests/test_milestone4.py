@@ -20,7 +20,9 @@ FIXTURE = Path(__file__).parent / "fixtures" / "students_test.csv"
 
 
 def setup(tmp_path):
-    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "test.db"), "BASE_URL": "https://verify.example.test"})
+    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "test.db"),
+                      "BASE_URL": "https://verify.example.test", "SECRET_KEY": "s" * 40,
+                      "ADMIN_PASS": "strong-admin-password"})
     client = app.test_client()
     with client.session_transaction() as session:
         session["user_id"] = 1

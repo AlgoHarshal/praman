@@ -6,6 +6,7 @@ import secrets
 import uuid
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlparse
 
 from flask import (
     Flask,
@@ -62,13 +63,12 @@ def create_app(test_config=None):
     if not database_path.is_absolute():
         app.config["DATABASE"] = str(Path(app.root_path) / database_path)
 
-    if (
-        os.getenv("FLASK_ENV") == "production"
-        and app.config["ADMIN_PASS"] == "change-me"
-    ):
-        raise RuntimeError("Refusing to start in production with the default admin password.")
+    debug_requested = os.getenv("FLASK_DEBUG", "").lower() in {"1", "true", "yes", "on"}
+    if debug_requested:
+        app.logger.warning("FLASK_DEBUG is set; app.py will not enable debug mode or the reloader.")
 
-    if "localhost" in app.config["BASE_URL"] or "127.0.0.1" in app.config["BASE_URL"]:
+    base_host = urlparse(app.config["BASE_URL"]).hostname
+    if base_host in {"localhost", "127.0.0.1"}:
         app.logger.warning(
             "BASE_URL points to localhost; certificate QR codes will not be reachable "
             "from other devices."
@@ -82,6 +82,15 @@ def create_app(test_config=None):
     with app.app_context():
         init_db()
         _seed_database(app)
+        if base_host not in {"localhost", "127.0.0.1"}:
+            if app.debug or debug_requested:
+                raise RuntimeError("Refusing public startup: debug mode is enabled.")
+            secret = app.config.get("SECRET_KEY") or ""
+            if secret == "dev-secret-key" or len(secret) < 32:
+                raise RuntimeError("Refusing public startup: SECRET_KEY must be non-default and at least 32 characters.")
+            admin = get_db().execute("SELECT password_hash FROM users WHERE username='admin'").fetchone()
+            if admin and check_password_hash(admin["password_hash"], "change-me"):
+                raise RuntimeError("Refusing public startup: change the admin password from change-me.")
 
     @app.context_processor
     def shared_template_context():
@@ -95,6 +104,23 @@ def create_app(test_config=None):
         }
 
     @app.before_request
+    def guard_public_requests():
+        host = request.host.split(":", 1)[0].lower()
+        suffixes = [part.strip().lower() for part in app.config["PUBLIC_HOST_SUFFIXES"].split(",") if part.strip()]
+        public = any(host.endswith(suffix) for suffix in suffixes) or "Cf-Ray" in request.headers
+        if not public:
+            return None
+        path = request.path
+        allowed = (
+            (path == "/healthz" and request.method in {"GET", "HEAD"})
+            or path.startswith("/verify")
+            or (path.startswith("/static/") and request.method in {"GET", "HEAD"})
+        )
+        if allowed and path.startswith("/verify"):
+            request.environ["praman.public_verify"] = True
+        return None if allowed else Response("Not found", status=404, mimetype="text/plain")
+
+    @app.before_request
     def require_api_login():
         if request.path.startswith(("/api/", "/events/", "/brochure/", "/certificates/", "/jobs/")) and "user_id" not in session:
             if request.path.startswith("/api/"):
@@ -103,6 +129,8 @@ def create_app(test_config=None):
 
     @app.before_request
     def check_csrf():
+        if request.environ.get("praman.public_verify"):
+            return None
         if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
             return None
         expected = session.get("csrf_token", "")
@@ -112,6 +140,10 @@ def create_app(test_config=None):
         if not expected or not supplied or not hmac.compare_digest(expected, supplied):
             abort(400, description="Invalid or missing CSRF token.")
         return None
+
+    @app.route("/healthz", methods=["GET", "HEAD"])
+    def healthz():
+        return Response("ok", mimetype="text/plain", headers={"Cache-Control": "no-store"})
 
     @app.route("/")
     def index():
@@ -370,4 +402,8 @@ def _seed_database(app):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    create_app().run()
+    try:
+        application = create_app()
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from None
+    application.run(debug=False, use_reloader=False)
