@@ -204,7 +204,8 @@ def test_history_filters_archive_summary_escaping_and_no_edit_links(tmp_path):
     assert client.post(f"/history/{first}/summary", json={"text": ""}, headers=headers).json["text"] is None
     assert "Summary: NA" in client.get(f"/history/{first}").get_data(as_text=True)
     for html in (default, detail):
-        assert 'href="/brochure' not in html and 'href="/certificates' not in html
+        main = re.search(r"<main\b[^>]*>(.*?)</main>", html, re.S).group(1)
+        assert 'href="/brochure' not in main and 'href="/certificates' not in main
 
 
 def test_history_attachments_limits_download_and_delete(tmp_path):

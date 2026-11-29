@@ -5,6 +5,7 @@ import io
 import uuid
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlencode
 
 from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
@@ -67,7 +68,7 @@ def _list_events(filters):
         "SELECT e.*,(SELECT count(*) FROM participants p WHERE p.event_id=e.id) AS participant_count,"
         "(SELECT count(*) FROM certificates c WHERE c.event_id=e.id AND c.revoked=0) AS certificate_count "
         "FROM events e" + where + " ORDER BY e.start_date DESC,e.id DESC", values).fetchall()
-    return [{**dict(row), "display": event_row_to_ev(row),
+    return [{**dict(row), "display": event_row_to_ev(row), "upcoming": row["end_date"] > date.today().isoformat(),
              "has_summary": bool((row["summary_text"] or "").strip())} for row in rows]
 
 
@@ -83,9 +84,19 @@ def history_list():
         return redirect(url_for("login"))
     conn = get_db()
     filters = _filters()
+    events = _list_events(filters)
+    hidden_count = len(_list_events({**filters, "show": "all"})) if not events and filters["show"] == "past" else 0
+    all_query = request.args.to_dict(flat=False)
+    all_query["show"] = ["all"]
+    show_all_url = url_for("history.history_list") + "?" + urlencode(all_query, doseq=True)
+    export_url = url_for("history.export_history")
+    if request.query_string:
+        export_url += "?" + request.query_string.decode("utf-8", "replace")
     years = [row[0] for row in conn.execute("SELECT DISTINCT substr(start_date,1,4) FROM events ORDER BY 1 DESC")]
     types = [row[0] for row in conn.execute("SELECT DISTINCT event_type FROM events ORDER BY event_type")]
-    return render_template("history.html", events=_list_events(filters), filters=filters, years=years, types=types)
+    return render_template("history.html", events=events, filters=filters, years=years, types=types,
+                           hidden_count=hidden_count, show_all_url=show_all_url, export_url=export_url,
+                           active_tab="history")
 
 
 @history_api.get("/history/export.csv")
@@ -117,7 +128,7 @@ def history_detail(event_id):
     certificate_count = conn.execute("SELECT count(*) FROM certificates WHERE event_id=? AND revoked=0", (event_id,)).fetchone()[0]
     return render_template("history_detail.html", event=event, display=event_row_to_ev(event),
                            attachments=attachments, participant_count=participant_count,
-                           certificate_count=certificate_count)
+                           certificate_count=certificate_count, active_tab="history")
 
 
 @history_api.post("/history/<int:event_id>/summary")
